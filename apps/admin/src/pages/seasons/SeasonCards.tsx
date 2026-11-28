@@ -12,7 +12,7 @@ import { ReloadOutlined } from '@ant-design/icons';
 import { useDebounceFn } from 'ahooks';
 import { useQuery } from '@apollo/client';
 import { Button, Empty, Pagination, Space, Spin, Tooltip } from 'antd';
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useMemo, useRef } from 'react';
 import { CARD_PAGE_SIZE, selectEpisodeWindow } from './card-layout';
 import SeasonCard from './SeasonCard';
 import styles from './SeasonCards.module.less';
@@ -22,7 +22,7 @@ export default function SeasonCards({
   actions,
   modeButton,
   page,
-  variables,
+  getVariables,
   searchText,
   setSearchText,
   onSearch,
@@ -32,13 +32,14 @@ export default function SeasonCards({
   actions: ReactNode[];
   modeButton: ReactNode;
   page: number;
-  variables: ListSeasonCardsQueryVariables;
+  getVariables: () => ListSeasonCardsQueryVariables;
   searchText: string;
   setSearchText: (value: string) => void;
   onSearch: (value: string) => void;
   setPage: (page: number) => void;
 }) {
   const mobile = useMobile();
+  const variables = useMemo(getVariables, [getVariables]);
   const { run: search, cancel: cancelSearch } = useDebounceFn(onSearch, {
     wait: 300,
   });
@@ -64,7 +65,7 @@ export default function SeasonCards({
     episodes: seasons.flatMap((season) =>
       selectEpisodeWindow(extractNode(season.mainEpisodes) ?? []),
     ),
-    refresh,
+    refresh: () => refresh(getVariables()),
     loading,
   });
   useEffect(() => {

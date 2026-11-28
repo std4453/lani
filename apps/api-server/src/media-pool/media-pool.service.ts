@@ -252,6 +252,17 @@ export class MediaPool {
         }
         await this.db.$transaction(async (tx) => {
           await lockEpisode(tx, input.episodeId);
+          if (version.episode.season.animeType === 'MOVIE') {
+            const claimed = await tx.season.updateMany({
+              where: {
+                id: version.episode.seasonId,
+                publishedMovieVersionId: null,
+              },
+              data: { publishedMovieVersionId: versionId },
+            });
+            if (!claimed.count)
+              throw new Error('剧场版已有发布版本，不能重复回填');
+          }
           for (const { file, current, mode } of files)
             await tx.mediaAsset.update({
               where: { id: file.assetId },

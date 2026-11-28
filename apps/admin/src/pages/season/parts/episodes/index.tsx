@@ -551,12 +551,15 @@ export default function Episodes() {
         ]}
         width="sm"
       />
-      {movie &&
-        formRef.current?.getFieldValue('episodesSource') ===
-          MetadataSource.BgmCn &&
-        !episodes.some((e) => e.numbering?.type === 'movie') && (
-          <Alert type="info" message="Bangumi 暂无本篇章节" showIcon />
-        )}
+      {movie && !episodes.some((e) => e.numbering?.type === 'movie') && (
+        <FormDependency<FormValues> name={['episodesSource']}>
+          {({ episodesSource }) =>
+            episodesSource === MetadataSource.BgmCn ? (
+              <Alert type="info" message="Bangumi 暂无本篇章节" showIcon />
+            ) : null
+          }
+        </FormDependency>
+      )}
       <Form.Item label="批量操作" {...formItemProps}>
         <div className={styles.actions}>
           <Button

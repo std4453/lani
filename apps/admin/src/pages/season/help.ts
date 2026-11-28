@@ -438,12 +438,6 @@ export function useSeasonPage(id: number) {
           variables: {
             id,
             patch: {
-              smartDownloadEnabled,
-              smartDownloadSubtitle,
-              smartDownloadPreferBaha,
-              smartDownloadWindowHours,
-              smartDownloadTimeoutMinutes,
-              isMonitoring,
               // jellyfinId,
               title,
               tvdbId,
@@ -458,15 +452,25 @@ export function useSeasonPage(id: number) {
               // description,
               infoSource,
               episodesSource,
-              needDownloadCc,
-              notifyMissing,
-              notifyPublish,
               episodesAutoSync,
-              downloadOffsetHours:
-                (downloadOffsetType === 'advance' ? 1 : -1) *
-                (downloadOffsetDays * 24 + downloadOffsetHours),
-              sources: downloadSources,
-              laniaSync: integrationsLaniaSync,
+              ...(initialValues?.animeType === 'MOVIE'
+                ? { sources: initialValues.downloadSources }
+                : {
+                    smartDownloadEnabled,
+                    smartDownloadSubtitle,
+                    smartDownloadPreferBaha,
+                    smartDownloadWindowHours,
+                    smartDownloadTimeoutMinutes,
+                    isMonitoring,
+                    needDownloadCc,
+                    notifyMissing,
+                    notifyPublish,
+                    downloadOffsetHours:
+                      (downloadOffsetType === 'advance' ? 1 : -1) *
+                      (downloadOffsetDays * 24 + downloadOffsetHours),
+                    sources: downloadSources,
+                    laniaSync: integrationsLaniaSync,
+                  }),
             },
           },
         });

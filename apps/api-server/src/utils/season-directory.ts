@@ -33,10 +33,14 @@ type DirectoryState = {
   lastWriteTitle: string | null;
 };
 
+export function movieYear(
+  season: Pick<DirectoryState, 'premiereDate' | 'yearAndSemester'>,
+) {
+  return (season.premiereDate || season.yearAndSemester)?.match(/^\d{4}/)?.[0];
+}
+
 export function intendedDirectory(season: DirectoryState): string {
-  const year = (season.premiereDate || season.yearAndSemester)?.match(
-    /^\d{4}/,
-  )?.[0];
+  const year = movieYear(season);
   return sanitizeSeasonDirectory(
     season.animeType === 'MOVIE' && year
       ? `${season.title} (${year})`

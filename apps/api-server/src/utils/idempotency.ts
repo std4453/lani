@@ -1,4 +1,5 @@
 import { ensureXMLRoot, mergeXMLNode } from '@/utils/xml';
+import { randomUUID } from 'crypto';
 import fs from 'fs/promises';
 import md5 from 'md5';
 import pathModule from 'path';
@@ -73,7 +74,20 @@ export async function writeXMLFileIdempotent(
   mergeXMLNode(content, xmlObj[rootType]);
   const newContent = builder.buildObject(xmlObj);
   if (currentContent !== newContent) {
-    await fs.writeFile(path, newContent, 'utf-8');
+    const temporary = pathModule.join(
+      pathModule.dirname(path),
+      '.lani-' + randomUUID() + '.tmp',
+    );
+    try {
+      await fs.writeFile(temporary, newContent, {
+        encoding: 'utf-8',
+        flag: 'wx',
+      });
+      await fs.rename(temporary, path);
+    } catch (error) {
+      await fs.rm(temporary, { force: true }).catch(() => undefined);
+      throw error;
+    }
     return true;
   } else {
     return false;

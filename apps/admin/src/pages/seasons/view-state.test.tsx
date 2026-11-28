@@ -5,6 +5,8 @@ jest.mock('@/components/MainTable/index.module.less', () => ({}));
 let mockTable: ProTableProps<any, any>;
 let mockMobile = false;
 const mockCardRefresh = jest.fn();
+const mockCardOptions = jest.fn();
+let mockSavedView = 'list';
 let mockCardQuery = {
   loading: false,
   error: undefined as Error | undefined,
@@ -19,7 +21,7 @@ const mockHistory = {
   push: jest.fn(),
 };
 jest.mock('umi', () => ({ useHistory: () => mockHistory, Link: 'a' }));
-jest.mock('store2', () => ({ get: () => 'list', set: jest.fn() }));
+jest.mock('store2', () => ({ get: () => mockSavedView, set: jest.fn() }));
 jest.mock('@/store/hooks', () => ({ useAppSelector: () => false }));
 jest.mock('@/utils/useMobile', () => ({
   __esModule: true,
@@ -47,7 +49,10 @@ jest.mock('@/utils/useEpisodeStatusPolling', () => ({
 jest.mock('@apollo/client', () => ({
   ...jest.requireActual('@apollo/client'),
   useApolloClient: () => ({ query: mockQuery }),
-  useQuery: () => ({ ...mockCardQuery, refetch: jest.fn() }),
+  useQuery: (_: unknown, options: unknown) => {
+    mockCardOptions(options);
+    return { ...mockCardQuery, refetch: jest.fn() };
+  },
 }));
 jest.mock('@/components/MainTable', () => ({
   __esModule: true,
@@ -70,6 +75,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   mockMobile = false;
+  mockSavedView = 'list';
   mockCardRefresh.mockReset().mockResolvedValue(undefined);
   mockHistory.location.search =
     '?p=2&s=30&q=测试&f_isMonitoring=true&c_folder=9';
@@ -340,3 +346,19 @@ test.each([false, true])(
     }
   },
 );
+
+test('直接恢复卡片模式使用每页 30 条，包含旧列表页大小的链接也能翻页', () => {
+  act(() => {
+    ReactDOM.unmountComponentAtNode(container);
+  });
+  mockSavedView = 'cards';
+  mockHistory.location.search = '?p=2&s=10';
+  act(() => {
+    ReactDOM.render(<MetadataPage />, container);
+  });
+  expect(mockCardOptions).toHaveBeenCalledWith(
+    expect.objectContaining({
+      variables: expect.objectContaining({ first: 30, offset: 30 }),
+    }),
+  );
+});

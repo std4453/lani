@@ -61,11 +61,19 @@ import {
 import { ColumnFilterItem } from 'antd/lib/table/interface';
 import clsx from 'clsx';
 import dayjs from 'dayjs';
-import { createContext, useContext, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useHistory } from 'umi';
 import styles from './index.module.less';
 import TestRoutingTitle from './TestRoutingTitle';
 import SeasonCards from './SeasonCards';
+import { CARD_PAGE_SIZE } from './card-layout';
 import store from 'store2';
 import qs from 'qs';
 
@@ -731,7 +739,7 @@ export default withAntdSearch(function MetadataPage() {
     const state = {
       ...stateRef.current,
       current,
-      pageSize: 30,
+      pageSize: CARD_PAGE_SIZE,
       keyword: keyword.trim(),
     };
     stateRef.current = state;
@@ -774,8 +782,12 @@ export default withAntdSearch(function MetadataPage() {
   const filterCount =
     Object.values(view.filter).filter((v) => v?.length).length +
     Object.values(view.sort).filter(Boolean).length;
-  const cardVariables = useMemo(() => {
-    const { now, ...variables } = seasonVariables(view, view.sort, view.filter);
+  const getCardVariables = useCallback(() => {
+    const { now, ...variables } = seasonVariables(
+      { ...view, pageSize: CARD_PAGE_SIZE },
+      view.sort,
+      view.filter,
+    );
     return variables;
   }, [view]);
   const modeButton = (
@@ -832,7 +844,7 @@ export default withAntdSearch(function MetadataPage() {
       hasKeyword: true,
       keywordState: [searchText, setSearchText],
       pagination: {
-        pageSize: 30,
+        pageSize: CARD_PAGE_SIZE,
       },
     },
   );
@@ -886,7 +898,7 @@ export default withAntdSearch(function MetadataPage() {
           actions={actions}
           modeButton={modeButton}
           page={stateRef.current.current ?? 1}
-          variables={cardVariables}
+          getVariables={getCardVariables}
           searchText={searchText}
           setSearchText={setSearchText}
           onSearch={(keyword) => syncViewSearch(1, keyword)}

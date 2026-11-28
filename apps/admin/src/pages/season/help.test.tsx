@@ -1,7 +1,8 @@
 const mockQuery = jest.fn();
+const mockMutate = jest.fn();
 jest.mock('@apollo/client', () => ({
   ...jest.requireActual('@apollo/client'),
-  useApolloClient: () => ({ query: mockQuery }),
+  useApolloClient: () => ({ query: mockQuery, mutate: mockMutate }),
   useQuery: () => ({}),
 }));
 jest.mock('@/utils/useApolloPoll', () => ({ useApolloPoll: jest.fn() }));
@@ -13,7 +14,7 @@ import { act } from 'react-dom/test-utils';
 import ProForm, { ProFormText } from '@ant-design/pro-form';
 import { Form } from 'antd';
 import { MetadataSource } from '@/generated/types';
-import { SeasonPageContext, useSeasonPage } from './help';
+import { FormValues, SeasonPageContext, useSeasonPage } from './help';
 import Metadata from './parts/metadata';
 
 let container: HTMLDivElement;
@@ -148,4 +149,34 @@ it('重置还原下载源列表并清除嵌套字段的修改和校验状态', a
   ).toEqual([]);
   expect(page.formRef.current?.isFieldsTouched(false)).toBe(false);
   expect(page.values.modified).toBe(false);
+});
+
+it('编辑剧场版标题时保留下载源并省略隐藏的下载和通知设置', async () => {
+  const source = { id: 10, pattern: '%旧来源%', offset: 2 };
+  mockQuery.mockResolvedValue({
+    data: {
+      seasonById: {
+        ...response([]).data.seasonById,
+        animeType: 'MOVIE',
+        downloadOffsetHours: -25,
+        downloadSourcesBySeasonId: { edges: [{ node: source }] },
+      },
+    },
+  });
+  await act(async () => {
+    ReactDOM.render(<Harness />, container);
+  });
+  await act(async () => {
+    await page.values.submit({ title: '新片名' } as FormValues);
+  });
+  const patch = mockMutate.mock.calls[0][0].variables.patch;
+  expect(patch).toMatchObject({ title: '新片名', sources: [source] });
+  for (const key of [
+    'downloadOffsetHours',
+    'notifyMissing',
+    'notifyPublish',
+    'isMonitoring',
+  ]) {
+    expect(patch).not.toHaveProperty(key);
+  }
 });

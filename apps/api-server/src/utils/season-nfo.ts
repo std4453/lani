@@ -1,6 +1,10 @@
 import { Season } from '@lani/db';
 
+import { movieYear } from './season-directory';
+
 export function seasonNfo({
+  animeType,
+  premiereDate,
   title,
   description,
   tags,
@@ -10,6 +14,10 @@ export function seasonNfo({
   id,
   yearAndSemester,
 }: Season) {
+  const year =
+    animeType === 'MOVIE'
+      ? movieYear({ premiereDate, yearAndSemester })
+      : yearAndSemester?.substring(0, 4);
   return {
     title: [title],
     ...(description ? { plot: [description] } : undefined),
@@ -42,8 +50,6 @@ export function seasonNfo({
         ? { $: { type: 'DanmuID' }, _: `dandan:${dandanplayAnimeId}` }
         : undefined,
     ].filter(Boolean),
-    ...(yearAndSemester
-      ? { year: [yearAndSemester.substring(0, 4)] }
-      : undefined),
+    ...(year ? { year: [year] } : undefined),
   };
 }

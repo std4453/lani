@@ -1,3 +1,5 @@
+import { Season } from '@lani/db';
+import { seasonNfo } from './season-nfo';
 import {
   getSeasonDirectory,
   resolveSeasonPath,
@@ -41,4 +43,17 @@ it('rejects historical paths escaping or deleting the library root', () => {
     expect(() => resolveSeasonPath('/media/library', directory)).toThrow();
   }
   expect(resolveSeasonPath('/media/library', 'A/B')).toBe('/media/library/A/B');
+});
+
+it('电影目录和 NFO 优先使用上映年份，保留电视条目的季度年份', () => {
+  const movie = {
+    title: '作品',
+    animeType: 'MOVIE',
+    premiereDate: '2026-01-02',
+    yearAndSemester: '202504',
+  } as Season;
+  expect(getSeasonDirectory(movie)).toBe('作品 (2026)');
+  expect(seasonNfo(movie).year).toEqual(['2026']);
+  expect(seasonNfo({ ...movie, premiereDate: null }).year).toEqual(['2025']);
+  expect(seasonNfo({ ...movie, animeType: 'TV' }).year).toEqual(['2025']);
 });
