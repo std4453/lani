@@ -5,6 +5,7 @@ import {
   BaseItemKind,
   ItemFields,
   JellyfinHelp,
+  LibraryService,
   MetadataRefreshMode,
   TvShowsService,
 } from '@/api/jellyfin';
@@ -46,21 +47,29 @@ export class PlayerRefreshService extends BatchQueue<
       group.set(id, entry);
       groups.set(entry.input.seriesId, group);
     }
+    let movieScan: Promise<void> | undefined;
     for (const [seriesId, group] of groups) {
       for (const [id, entry] of group) {
         if (this.entries.get(id) !== entry) group.delete(id);
       }
       if (!group.size) continue;
+      const movie = group.values().next().value.input.movie;
       try {
         const fresh = [...group.values()].filter(
           (entry) => entry.input.startedAt === undefined,
         );
         if (fresh.length) {
-          await JellyfinHelp.refreshItem({
-            itemId: seriesId,
-            metadataRefreshMode: MetadataRefreshMode.FULL_REFRESH,
-            imageRefreshMode: MetadataRefreshMode.FULL_REFRESH,
-          });
+          if (movie) {
+            // 文件发现依赖媒体库扫描；即使关闭文件监控，也能发现新片与扩展名变化。
+            movieScan ??= LibraryService.refreshLibrary();
+            await movieScan;
+          } else {
+            await JellyfinHelp.refreshItem({
+              itemId: seriesId,
+              metadataRefreshMode: MetadataRefreshMode.FULL_REFRESH,
+              imageRefreshMode: MetadataRefreshMode.FULL_REFRESH,
+            });
+          }
           const now = Date.now();
           // 一个季度只刷新一次；每个新请求分别记录新的计时起点。
           for (const [id, entry] of group) {
@@ -83,7 +92,6 @@ export class PlayerRefreshService extends BatchQueue<
         }
         if (![...group].some(([id, entry]) => this.entries.get(id) === entry))
           continue;
-        const movie = group.values().next().value.input.movie;
         const { Items } = movie
           ? { Items: await libraryItems(seriesId, BaseItemKind.MOVIE) }
           : await TvShowsService.getEpisodes(

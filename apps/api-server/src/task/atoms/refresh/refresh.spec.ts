@@ -6,6 +6,7 @@ import {
 } from '@/download-client/IDownloadClient';
 import {
   JellyfinHelp,
+  LibraryService,
   TvShowsService,
   CancelablePromise,
 } from '@/api/jellyfin';
@@ -373,4 +374,44 @@ it('替换扩展名后忽略同集旧路径，等待新路径被识别且支持�
   } finally {
     config.jellyfin.pathMapping = previous;
   }
+});
+
+it('同批剧场版只触发一次媒体库发现，逐个在指定电影库核对路径', async () => {
+  const scan = jest
+    .spyOn(LibraryService, 'refreshLibrary')
+    .mockResolvedValue(undefined);
+  const items = jest
+    .spyOn(JellyfinHelp, 'getItems')
+    .mockImplementation(
+      ({ parentId }) =>
+        new CancelablePromise((resolve) =>
+          resolve({
+            TotalRecordCount: 1,
+            Items: [{ Id: parentId, Path: '/media/' + parentId + '.mkv' }],
+          }),
+        ),
+    );
+  const queue = new PlayerRefreshService();
+  const jobs = ['first', 'second'].map((seriesId, id) =>
+    queue.enqueue(id, {
+      seriesId,
+      movie: true,
+      filePath: '/media/' + seriesId + '.mkv',
+      season: 0,
+      index: id,
+      refreshed: jest.fn(),
+    }),
+  );
+  await queue.refresh();
+  expect(await Promise.all(jobs)).toEqual([
+    { jellyfinEpisodeId: 'first' },
+    { jellyfinEpisodeId: 'second' },
+  ]);
+  expect(scan).toHaveBeenCalledTimes(1);
+  expect(
+    items.mock.calls.map(([q]) => [q.parentId, q.includeItemTypes]),
+  ).toEqual([
+    ['first', ['Movie']],
+    ['second', ['Movie']],
+  ]);
 });
