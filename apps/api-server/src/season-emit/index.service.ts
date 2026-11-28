@@ -1,4 +1,4 @@
-import { writeSeasonNfo } from '@/utils/season-nfo';
+import { seasonNfo } from '@/utils/season-nfo';
 import { MediaOperations } from '@/common/media-operations';
 import { SeasonMediaService } from './media.service';
 import { PrismaService } from '@/common/prisma.service';
@@ -172,7 +172,20 @@ export class SeasonEmitService {
     this.logger.verbose(
       `Writing .nfo file for season #${season.id} (${season.title})...`,
     );
-    const { modified: nfoEmitted, nfoPath } = await writeSeasonNfo(season);
+    const rootType = season.animeType === 'MOVIE' ? 'movie' : 'tvshow';
+    const library = mapPath(
+      config.jellyfin.pathMapping,
+      season.jellyfinFolder.location,
+    );
+    const nfoPath = path.join(
+      resolveSeasonPath(library, directory),
+      rootType + '.nfo',
+    );
+    const nfoEmitted = await writeXMLFileIdempotent(
+      nfoPath,
+      seasonNfo(season),
+      { rootType, removeKeys: ['uniqueid', 'uniqueId'] },
+    );
     if (nfoEmitted) {
       this.logger.verbose(
         `Write .nfo file for season #${season.id} (${season.title}) success, file written to ${nfoPath}`,

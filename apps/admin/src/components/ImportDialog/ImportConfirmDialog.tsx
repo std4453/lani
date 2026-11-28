@@ -134,7 +134,7 @@ export default function ImportConfirmDialog({
           #{formatNumbering(episode.numbering)} - {episode.title}
         </span>
         <span>
-          <DownloadStatusTag status={calcEpisodeStatus(episode).status} />
+          <DownloadStatusTag {...calcEpisodeStatus(episode)} />
         </span>
       </span>
     ),

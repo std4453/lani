@@ -1,7 +1,6 @@
 import { BatchableEpisodeAtom } from '../batchable-episode-atom';
 import { claimEpisodePublication } from './publication';
-import { writeSeasonNfo } from '@/utils/season-nfo';
-import { getSeasonDirectory } from '@/utils/season-directory';
+import { seasonNfo } from '@/utils/season-nfo';
 import { episodeNfo } from '@/utils/episode-nfo';
 import { PrismaService } from '@/common/prisma.service';
 import { TaskInput, AtomContext } from '@/task/atom';
@@ -36,17 +35,13 @@ export class WriteMetadataAtom extends BatchableEpisodeAtom {
     }
     const episode = await this.prisma.episode.findUnique({
       where: { id: episodeId },
-      include: { season: { include: { jellyfinFolder: true } } },
+      include: { season: true },
     });
-    if (episode.season?.animeType === 'MOVIE') {
-      await context.assertActive();
-      const { nfoPath } = await writeSeasonNfo({
-        ...episode.season,
-        directory: getSeasonDirectory(episode.season),
-      });
-      return { nfoPath };
-    }
-    const nfoPath = filePath.replace(path.extname(filePath), '').concat('.nfo');
+    const movie = episode.season?.animeType === 'MOVIE';
+    const rootType = movie ? 'movie' : 'episodedetails';
+    const nfoPath = movie
+      ? path.join(path.dirname(filePath), 'movie.nfo')
+      : path.join(path.dirname(filePath), path.parse(filePath).name + '.nfo');
     // xml2js 对象结构没有类型，只能用 any
     let xmlObj: any = {};
     try {
@@ -57,11 +52,14 @@ export class WriteMetadataAtom extends BatchableEpisodeAtom {
       // 若文件不存在，xml格式有问题，无视报错，因为之后会覆盖它
       // 如果是没有读权限，或是目录，之后写入时肯定会报错，现在也可以无视
     }
-    ensureXMLRoot(xmlObj, 'episodedetails');
-    delete xmlObj.episodedetails.uniqueid;
-    delete xmlObj.episodedetails.uniqueId;
+    ensureXMLRoot(xmlObj, rootType);
+    delete xmlObj[rootType].uniqueid;
+    delete xmlObj[rootType].uniqueId;
     // https://kodi.wiki/view/NFO_files/Episodes
-    mergeXMLNode(episodeNfo(episode), xmlObj.episodedetails);
+    mergeXMLNode(
+      movie ? seasonNfo(episode.season) : episodeNfo(episode),
+      xmlObj[rootType],
+    );
     const nfoContent = this.builder.buildObject(xmlObj);
     await context.assertActive();
     const temporary = `${nfoPath}.lani-${id}-${context.entryId ?? 0}.tmp`;
