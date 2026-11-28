@@ -15,11 +15,7 @@ export type Scalars = {
   Float: number;
   /** A floating point number that requires more precision than IEEE 754 binary 64 */
   BigFloat: any;
-  /**
-   * A signed eight-byte integer. The upper big integer values are greater than the
-   * max value for a JavaScript number. Therefore all big integers will be output as
-   * strings and not numbers.
-   */
+  /** BigInt */
   BigInt: any;
   /** A location in a connection that can be used for resuming pagination. */
   Cursor: any;
@@ -30,7 +26,6 @@ export type Scalars = {
    * 8601](https://en.wikipedia.org/wiki/ISO_8601) standard. May or may not include a timezone.
    */
   Datetime: any;
-  /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
   JSON: any;
   /** 任务展示摘要的 JSON 快照；协议由 @lani/workflow 定义。 */
   TaskSummary: TaskSummary;
@@ -46,6 +41,37 @@ export type AdminConfig = {
   lania?: Maybe<LaniaConfig>;
   matching?: Maybe<PublicMatchingConfig>;
   smartDownloadTitleExcludes?: Maybe<Array<Scalars['String']>>;
+};
+
+export enum AnimeType {
+  Movie = 'MOVIE',
+  Tv = 'TV'
+}
+
+/** A filter to be used against AnimeType fields. All fields are combined with a logical ‘and.’ */
+export type AnimeTypeFilter = {
+  /** Not equal to the specified value, treating null like an ordinary value. */
+  distinctFrom?: InputMaybe<AnimeType>;
+  /** Equal to the specified value. */
+  equalTo?: InputMaybe<AnimeType>;
+  /** Greater than the specified value. */
+  greaterThan?: InputMaybe<AnimeType>;
+  /** Greater than or equal to the specified value. */
+  greaterThanOrEqualTo?: InputMaybe<AnimeType>;
+  /** Included in the specified list. */
+  in?: InputMaybe<Array<AnimeType>>;
+  /** Is null (if `true` is specified) or is not null (if `false` is specified). */
+  isNull?: InputMaybe<Scalars['Boolean']>;
+  /** Less than the specified value. */
+  lessThan?: InputMaybe<AnimeType>;
+  /** Less than or equal to the specified value. */
+  lessThanOrEqualTo?: InputMaybe<AnimeType>;
+  /** Equal to the specified value, treating null like an ordinary value. */
+  notDistinctFrom?: InputMaybe<AnimeType>;
+  /** Not equal to the specified value. */
+  notEqualTo?: InputMaybe<AnimeType>;
+  /** Not included in the specified list. */
+  notIn?: InputMaybe<Array<AnimeType>>;
 };
 
 export type BatchDownloadEntry = {
@@ -474,6 +500,8 @@ export enum DownloadSourcesOrderBy {
   SeasonBySeasonIdAirTimeDesc = 'SEASON_BY_SEASON_ID__AIR_TIME_DESC',
   SeasonBySeasonIdAliasesAsc = 'SEASON_BY_SEASON_ID__ALIASES_ASC',
   SeasonBySeasonIdAliasesDesc = 'SEASON_BY_SEASON_ID__ALIASES_DESC',
+  SeasonBySeasonIdAnimeTypeAsc = 'SEASON_BY_SEASON_ID__ANIME_TYPE_ASC',
+  SeasonBySeasonIdAnimeTypeDesc = 'SEASON_BY_SEASON_ID__ANIME_TYPE_DESC',
   SeasonBySeasonIdBangumiIdAsc = 'SEASON_BY_SEASON_ID__BANGUMI_ID_ASC',
   SeasonBySeasonIdBangumiIdDesc = 'SEASON_BY_SEASON_ID__BANGUMI_ID_DESC',
   SeasonBySeasonIdBannerImageIdAsc = 'SEASON_BY_SEASON_ID__BANNER_IMAGE_ID_ASC',
@@ -532,6 +560,8 @@ export enum DownloadSourcesOrderBy {
   SeasonBySeasonIdPosterImageIdDesc = 'SEASON_BY_SEASON_ID__POSTER_IMAGE_ID_DESC',
   SeasonBySeasonIdPremiereDateAsc = 'SEASON_BY_SEASON_ID__PREMIERE_DATE_ASC',
   SeasonBySeasonIdPremiereDateDesc = 'SEASON_BY_SEASON_ID__PREMIERE_DATE_DESC',
+  SeasonBySeasonIdPublishedMovieVersionIdAsc = 'SEASON_BY_SEASON_ID__PUBLISHED_MOVIE_VERSION_ID_ASC',
+  SeasonBySeasonIdPublishedMovieVersionIdDesc = 'SEASON_BY_SEASON_ID__PUBLISHED_MOVIE_VERSION_ID_DESC',
   SeasonBySeasonIdSmartDownloadEnabledAsc = 'SEASON_BY_SEASON_ID__SMART_DOWNLOAD_ENABLED_ASC',
   SeasonBySeasonIdSmartDownloadEnabledDesc = 'SEASON_BY_SEASON_ID__SMART_DOWNLOAD_ENABLED_DESC',
   SeasonBySeasonIdSmartDownloadPreferBahaAsc = 'SEASON_BY_SEASON_ID__SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -573,6 +603,7 @@ export type Episode = Node & {
   episodeType: EpisodeType;
   id: Scalars['Int'];
   index?: Maybe<Scalars['Int']>;
+  isReplaced?: Maybe<Scalars['Boolean']>;
   jellyfinEpisodeId?: Maybe<Scalars['String']>;
   lastMissingNotifyTime?: Maybe<Scalars['Datetime']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
@@ -692,6 +723,8 @@ export type EpisodeFilter = {
   id?: InputMaybe<IntFilter>;
   /** Filter by the object’s `index` field. */
   index?: InputMaybe<IntFilter>;
+  /** Filter by the object’s `isReplaced` field. */
+  isReplaced?: InputMaybe<BooleanFilter>;
   /** Filter by the object’s `jellyfinEpisodeId` field. */
   jellyfinEpisodeId?: InputMaybe<StringFilter>;
   /** Filter by the object’s `lastMissingNotifyTime` field. */
@@ -764,6 +797,7 @@ export type EpisodeToManyTaskFilter = {
 
 export enum EpisodeType {
   Episode = 'EPISODE',
+  Movie = 'MOVIE',
   Oad = 'OAD',
   Ova = 'OVA',
   Sp = 'SP'
@@ -854,6 +888,8 @@ export enum EpisodesOrderBy {
   SeasonBySeasonIdAirTimeDesc = 'SEASON_BY_SEASON_ID__AIR_TIME_DESC',
   SeasonBySeasonIdAliasesAsc = 'SEASON_BY_SEASON_ID__ALIASES_ASC',
   SeasonBySeasonIdAliasesDesc = 'SEASON_BY_SEASON_ID__ALIASES_DESC',
+  SeasonBySeasonIdAnimeTypeAsc = 'SEASON_BY_SEASON_ID__ANIME_TYPE_ASC',
+  SeasonBySeasonIdAnimeTypeDesc = 'SEASON_BY_SEASON_ID__ANIME_TYPE_DESC',
   SeasonBySeasonIdBangumiIdAsc = 'SEASON_BY_SEASON_ID__BANGUMI_ID_ASC',
   SeasonBySeasonIdBangumiIdDesc = 'SEASON_BY_SEASON_ID__BANGUMI_ID_DESC',
   SeasonBySeasonIdBannerImageIdAsc = 'SEASON_BY_SEASON_ID__BANNER_IMAGE_ID_ASC',
@@ -912,6 +948,8 @@ export enum EpisodesOrderBy {
   SeasonBySeasonIdPosterImageIdDesc = 'SEASON_BY_SEASON_ID__POSTER_IMAGE_ID_DESC',
   SeasonBySeasonIdPremiereDateAsc = 'SEASON_BY_SEASON_ID__PREMIERE_DATE_ASC',
   SeasonBySeasonIdPremiereDateDesc = 'SEASON_BY_SEASON_ID__PREMIERE_DATE_DESC',
+  SeasonBySeasonIdPublishedMovieVersionIdAsc = 'SEASON_BY_SEASON_ID__PUBLISHED_MOVIE_VERSION_ID_ASC',
+  SeasonBySeasonIdPublishedMovieVersionIdDesc = 'SEASON_BY_SEASON_ID__PUBLISHED_MOVIE_VERSION_ID_DESC',
   SeasonBySeasonIdSmartDownloadEnabledAsc = 'SEASON_BY_SEASON_ID__SMART_DOWNLOAD_ENABLED_ASC',
   SeasonBySeasonIdSmartDownloadEnabledDesc = 'SEASON_BY_SEASON_ID__SMART_DOWNLOAD_ENABLED_DESC',
   SeasonBySeasonIdSmartDownloadPreferBahaAsc = 'SEASON_BY_SEASON_ID__SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -1268,6 +1306,8 @@ export enum ImagesOrderBy {
   SeasonsByBannerImageIdMaxAirTimeDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_AIR_TIME_DESC',
   SeasonsByBannerImageIdMaxAliasesAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_ALIASES_ASC',
   SeasonsByBannerImageIdMaxAliasesDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_ALIASES_DESC',
+  SeasonsByBannerImageIdMaxAnimeTypeAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_ANIME_TYPE_ASC',
+  SeasonsByBannerImageIdMaxAnimeTypeDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_ANIME_TYPE_DESC',
   SeasonsByBannerImageIdMaxBangumiIdAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_BANGUMI_ID_ASC',
   SeasonsByBannerImageIdMaxBangumiIdDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_BANGUMI_ID_DESC',
   SeasonsByBannerImageIdMaxBannerImageIdAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_BANNER_IMAGE_ID_ASC',
@@ -1326,6 +1366,8 @@ export enum ImagesOrderBy {
   SeasonsByBannerImageIdMaxPosterImageIdDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_POSTER_IMAGE_ID_DESC',
   SeasonsByBannerImageIdMaxPremiereDateAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_PREMIERE_DATE_ASC',
   SeasonsByBannerImageIdMaxPremiereDateDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_PREMIERE_DATE_DESC',
+  SeasonsByBannerImageIdMaxPublishedMovieVersionIdAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_PUBLISHED_MOVIE_VERSION_ID_ASC',
+  SeasonsByBannerImageIdMaxPublishedMovieVersionIdDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_PUBLISHED_MOVIE_VERSION_ID_DESC',
   SeasonsByBannerImageIdMaxSmartDownloadEnabledAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_SMART_DOWNLOAD_ENABLED_ASC',
   SeasonsByBannerImageIdMaxSmartDownloadEnabledDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_SMART_DOWNLOAD_ENABLED_DESC',
   SeasonsByBannerImageIdMaxSmartDownloadPreferBahaAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MAX_SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -1354,6 +1396,8 @@ export enum ImagesOrderBy {
   SeasonsByBannerImageIdMinAirTimeDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_AIR_TIME_DESC',
   SeasonsByBannerImageIdMinAliasesAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_ALIASES_ASC',
   SeasonsByBannerImageIdMinAliasesDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_ALIASES_DESC',
+  SeasonsByBannerImageIdMinAnimeTypeAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_ANIME_TYPE_ASC',
+  SeasonsByBannerImageIdMinAnimeTypeDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_ANIME_TYPE_DESC',
   SeasonsByBannerImageIdMinBangumiIdAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_BANGUMI_ID_ASC',
   SeasonsByBannerImageIdMinBangumiIdDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_BANGUMI_ID_DESC',
   SeasonsByBannerImageIdMinBannerImageIdAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_BANNER_IMAGE_ID_ASC',
@@ -1412,6 +1456,8 @@ export enum ImagesOrderBy {
   SeasonsByBannerImageIdMinPosterImageIdDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_POSTER_IMAGE_ID_DESC',
   SeasonsByBannerImageIdMinPremiereDateAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_PREMIERE_DATE_ASC',
   SeasonsByBannerImageIdMinPremiereDateDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_PREMIERE_DATE_DESC',
+  SeasonsByBannerImageIdMinPublishedMovieVersionIdAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_PUBLISHED_MOVIE_VERSION_ID_ASC',
+  SeasonsByBannerImageIdMinPublishedMovieVersionIdDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_PUBLISHED_MOVIE_VERSION_ID_DESC',
   SeasonsByBannerImageIdMinSmartDownloadEnabledAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_SMART_DOWNLOAD_ENABLED_ASC',
   SeasonsByBannerImageIdMinSmartDownloadEnabledDesc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_SMART_DOWNLOAD_ENABLED_DESC',
   SeasonsByBannerImageIdMinSmartDownloadPreferBahaAsc = 'SEASONS_BY_BANNER_IMAGE_ID__MIN_SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -1442,6 +1488,8 @@ export enum ImagesOrderBy {
   SeasonsByFanartImageIdMaxAirTimeDesc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_AIR_TIME_DESC',
   SeasonsByFanartImageIdMaxAliasesAsc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_ALIASES_ASC',
   SeasonsByFanartImageIdMaxAliasesDesc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_ALIASES_DESC',
+  SeasonsByFanartImageIdMaxAnimeTypeAsc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_ANIME_TYPE_ASC',
+  SeasonsByFanartImageIdMaxAnimeTypeDesc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_ANIME_TYPE_DESC',
   SeasonsByFanartImageIdMaxBangumiIdAsc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_BANGUMI_ID_ASC',
   SeasonsByFanartImageIdMaxBangumiIdDesc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_BANGUMI_ID_DESC',
   SeasonsByFanartImageIdMaxBannerImageIdAsc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_BANNER_IMAGE_ID_ASC',
@@ -1500,6 +1548,8 @@ export enum ImagesOrderBy {
   SeasonsByFanartImageIdMaxPosterImageIdDesc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_POSTER_IMAGE_ID_DESC',
   SeasonsByFanartImageIdMaxPremiereDateAsc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_PREMIERE_DATE_ASC',
   SeasonsByFanartImageIdMaxPremiereDateDesc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_PREMIERE_DATE_DESC',
+  SeasonsByFanartImageIdMaxPublishedMovieVersionIdAsc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_PUBLISHED_MOVIE_VERSION_ID_ASC',
+  SeasonsByFanartImageIdMaxPublishedMovieVersionIdDesc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_PUBLISHED_MOVIE_VERSION_ID_DESC',
   SeasonsByFanartImageIdMaxSmartDownloadEnabledAsc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_SMART_DOWNLOAD_ENABLED_ASC',
   SeasonsByFanartImageIdMaxSmartDownloadEnabledDesc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_SMART_DOWNLOAD_ENABLED_DESC',
   SeasonsByFanartImageIdMaxSmartDownloadPreferBahaAsc = 'SEASONS_BY_FANART_IMAGE_ID__MAX_SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -1528,6 +1578,8 @@ export enum ImagesOrderBy {
   SeasonsByFanartImageIdMinAirTimeDesc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_AIR_TIME_DESC',
   SeasonsByFanartImageIdMinAliasesAsc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_ALIASES_ASC',
   SeasonsByFanartImageIdMinAliasesDesc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_ALIASES_DESC',
+  SeasonsByFanartImageIdMinAnimeTypeAsc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_ANIME_TYPE_ASC',
+  SeasonsByFanartImageIdMinAnimeTypeDesc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_ANIME_TYPE_DESC',
   SeasonsByFanartImageIdMinBangumiIdAsc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_BANGUMI_ID_ASC',
   SeasonsByFanartImageIdMinBangumiIdDesc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_BANGUMI_ID_DESC',
   SeasonsByFanartImageIdMinBannerImageIdAsc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_BANNER_IMAGE_ID_ASC',
@@ -1586,6 +1638,8 @@ export enum ImagesOrderBy {
   SeasonsByFanartImageIdMinPosterImageIdDesc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_POSTER_IMAGE_ID_DESC',
   SeasonsByFanartImageIdMinPremiereDateAsc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_PREMIERE_DATE_ASC',
   SeasonsByFanartImageIdMinPremiereDateDesc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_PREMIERE_DATE_DESC',
+  SeasonsByFanartImageIdMinPublishedMovieVersionIdAsc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_PUBLISHED_MOVIE_VERSION_ID_ASC',
+  SeasonsByFanartImageIdMinPublishedMovieVersionIdDesc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_PUBLISHED_MOVIE_VERSION_ID_DESC',
   SeasonsByFanartImageIdMinSmartDownloadEnabledAsc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_SMART_DOWNLOAD_ENABLED_ASC',
   SeasonsByFanartImageIdMinSmartDownloadEnabledDesc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_SMART_DOWNLOAD_ENABLED_DESC',
   SeasonsByFanartImageIdMinSmartDownloadPreferBahaAsc = 'SEASONS_BY_FANART_IMAGE_ID__MIN_SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -1616,6 +1670,8 @@ export enum ImagesOrderBy {
   SeasonsByPosterImageIdMaxAirTimeDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_AIR_TIME_DESC',
   SeasonsByPosterImageIdMaxAliasesAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_ALIASES_ASC',
   SeasonsByPosterImageIdMaxAliasesDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_ALIASES_DESC',
+  SeasonsByPosterImageIdMaxAnimeTypeAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_ANIME_TYPE_ASC',
+  SeasonsByPosterImageIdMaxAnimeTypeDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_ANIME_TYPE_DESC',
   SeasonsByPosterImageIdMaxBangumiIdAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_BANGUMI_ID_ASC',
   SeasonsByPosterImageIdMaxBangumiIdDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_BANGUMI_ID_DESC',
   SeasonsByPosterImageIdMaxBannerImageIdAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_BANNER_IMAGE_ID_ASC',
@@ -1674,6 +1730,8 @@ export enum ImagesOrderBy {
   SeasonsByPosterImageIdMaxPosterImageIdDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_POSTER_IMAGE_ID_DESC',
   SeasonsByPosterImageIdMaxPremiereDateAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_PREMIERE_DATE_ASC',
   SeasonsByPosterImageIdMaxPremiereDateDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_PREMIERE_DATE_DESC',
+  SeasonsByPosterImageIdMaxPublishedMovieVersionIdAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_PUBLISHED_MOVIE_VERSION_ID_ASC',
+  SeasonsByPosterImageIdMaxPublishedMovieVersionIdDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_PUBLISHED_MOVIE_VERSION_ID_DESC',
   SeasonsByPosterImageIdMaxSmartDownloadEnabledAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_SMART_DOWNLOAD_ENABLED_ASC',
   SeasonsByPosterImageIdMaxSmartDownloadEnabledDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_SMART_DOWNLOAD_ENABLED_DESC',
   SeasonsByPosterImageIdMaxSmartDownloadPreferBahaAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MAX_SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -1702,6 +1760,8 @@ export enum ImagesOrderBy {
   SeasonsByPosterImageIdMinAirTimeDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_AIR_TIME_DESC',
   SeasonsByPosterImageIdMinAliasesAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_ALIASES_ASC',
   SeasonsByPosterImageIdMinAliasesDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_ALIASES_DESC',
+  SeasonsByPosterImageIdMinAnimeTypeAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_ANIME_TYPE_ASC',
+  SeasonsByPosterImageIdMinAnimeTypeDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_ANIME_TYPE_DESC',
   SeasonsByPosterImageIdMinBangumiIdAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_BANGUMI_ID_ASC',
   SeasonsByPosterImageIdMinBangumiIdDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_BANGUMI_ID_DESC',
   SeasonsByPosterImageIdMinBannerImageIdAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_BANNER_IMAGE_ID_ASC',
@@ -1760,6 +1820,8 @@ export enum ImagesOrderBy {
   SeasonsByPosterImageIdMinPosterImageIdDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_POSTER_IMAGE_ID_DESC',
   SeasonsByPosterImageIdMinPremiereDateAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_PREMIERE_DATE_ASC',
   SeasonsByPosterImageIdMinPremiereDateDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_PREMIERE_DATE_DESC',
+  SeasonsByPosterImageIdMinPublishedMovieVersionIdAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_PUBLISHED_MOVIE_VERSION_ID_ASC',
+  SeasonsByPosterImageIdMinPublishedMovieVersionIdDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_PUBLISHED_MOVIE_VERSION_ID_DESC',
   SeasonsByPosterImageIdMinSmartDownloadEnabledAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_SMART_DOWNLOAD_ENABLED_ASC',
   SeasonsByPosterImageIdMinSmartDownloadEnabledDesc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_SMART_DOWNLOAD_ENABLED_DESC',
   SeasonsByPosterImageIdMinSmartDownloadPreferBahaAsc = 'SEASONS_BY_POSTER_IMAGE_ID__MIN_SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -1866,6 +1928,7 @@ export type JellyfinFolder = Node & {
   isDefault: Scalars['Boolean'];
   isHidden: Scalars['Boolean'];
   jellyfinId: Scalars['String'];
+  libraryType: LibraryType;
   location: Scalars['String'];
   mappedLocation?: Maybe<Scalars['String']>;
   name: Scalars['String'];
@@ -1900,6 +1963,8 @@ export type JellyfinFolderCondition = {
   isHidden?: InputMaybe<Scalars['Boolean']>;
   /** Checks for equality with the object’s `jellyfinId` field. */
   jellyfinId?: InputMaybe<Scalars['String']>;
+  /** Checks for equality with the object’s `libraryType` field. */
+  libraryType?: InputMaybe<LibraryType>;
   /** Checks for equality with the object’s `location` field. */
   location?: InputMaybe<Scalars['String']>;
   /** Checks for equality with the object’s `name` field. */
@@ -1918,6 +1983,8 @@ export type JellyfinFolderFilter = {
   isHidden?: InputMaybe<BooleanFilter>;
   /** Filter by the object’s `jellyfinId` field. */
   jellyfinId?: InputMaybe<StringFilter>;
+  /** Filter by the object’s `libraryType` field. */
+  libraryType?: InputMaybe<LibraryTypeFilter>;
   /** Filter by the object’s `location` field. */
   location?: InputMaybe<StringFilter>;
   /** Filter by the object’s `name` field. */
@@ -1984,6 +2051,8 @@ export enum JellyfinFoldersOrderBy {
   IsHiddenDesc = 'IS_HIDDEN_DESC',
   JellyfinIdAsc = 'JELLYFIN_ID_ASC',
   JellyfinIdDesc = 'JELLYFIN_ID_DESC',
+  LibraryTypeAsc = 'LIBRARY_TYPE_ASC',
+  LibraryTypeDesc = 'LIBRARY_TYPE_DESC',
   LocationAsc = 'LOCATION_ASC',
   LocationDesc = 'LOCATION_DESC',
   NameAsc = 'NAME_ASC',
@@ -1997,6 +2066,8 @@ export enum JellyfinFoldersOrderBy {
   SeasonsByJellyfinFolderIdMaxAirTimeDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_AIR_TIME_DESC',
   SeasonsByJellyfinFolderIdMaxAliasesAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_ALIASES_ASC',
   SeasonsByJellyfinFolderIdMaxAliasesDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_ALIASES_DESC',
+  SeasonsByJellyfinFolderIdMaxAnimeTypeAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_ANIME_TYPE_ASC',
+  SeasonsByJellyfinFolderIdMaxAnimeTypeDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_ANIME_TYPE_DESC',
   SeasonsByJellyfinFolderIdMaxBangumiIdAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_BANGUMI_ID_ASC',
   SeasonsByJellyfinFolderIdMaxBangumiIdDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_BANGUMI_ID_DESC',
   SeasonsByJellyfinFolderIdMaxBannerImageIdAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_BANNER_IMAGE_ID_ASC',
@@ -2055,6 +2126,8 @@ export enum JellyfinFoldersOrderBy {
   SeasonsByJellyfinFolderIdMaxPosterImageIdDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_POSTER_IMAGE_ID_DESC',
   SeasonsByJellyfinFolderIdMaxPremiereDateAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_PREMIERE_DATE_ASC',
   SeasonsByJellyfinFolderIdMaxPremiereDateDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_PREMIERE_DATE_DESC',
+  SeasonsByJellyfinFolderIdMaxPublishedMovieVersionIdAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_PUBLISHED_MOVIE_VERSION_ID_ASC',
+  SeasonsByJellyfinFolderIdMaxPublishedMovieVersionIdDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_PUBLISHED_MOVIE_VERSION_ID_DESC',
   SeasonsByJellyfinFolderIdMaxSmartDownloadEnabledAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_SMART_DOWNLOAD_ENABLED_ASC',
   SeasonsByJellyfinFolderIdMaxSmartDownloadEnabledDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_SMART_DOWNLOAD_ENABLED_DESC',
   SeasonsByJellyfinFolderIdMaxSmartDownloadPreferBahaAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MAX_SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -2083,6 +2156,8 @@ export enum JellyfinFoldersOrderBy {
   SeasonsByJellyfinFolderIdMinAirTimeDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_AIR_TIME_DESC',
   SeasonsByJellyfinFolderIdMinAliasesAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_ALIASES_ASC',
   SeasonsByJellyfinFolderIdMinAliasesDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_ALIASES_DESC',
+  SeasonsByJellyfinFolderIdMinAnimeTypeAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_ANIME_TYPE_ASC',
+  SeasonsByJellyfinFolderIdMinAnimeTypeDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_ANIME_TYPE_DESC',
   SeasonsByJellyfinFolderIdMinBangumiIdAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_BANGUMI_ID_ASC',
   SeasonsByJellyfinFolderIdMinBangumiIdDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_BANGUMI_ID_DESC',
   SeasonsByJellyfinFolderIdMinBannerImageIdAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_BANNER_IMAGE_ID_ASC',
@@ -2141,6 +2216,8 @@ export enum JellyfinFoldersOrderBy {
   SeasonsByJellyfinFolderIdMinPosterImageIdDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_POSTER_IMAGE_ID_DESC',
   SeasonsByJellyfinFolderIdMinPremiereDateAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_PREMIERE_DATE_ASC',
   SeasonsByJellyfinFolderIdMinPremiereDateDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_PREMIERE_DATE_DESC',
+  SeasonsByJellyfinFolderIdMinPublishedMovieVersionIdAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_PUBLISHED_MOVIE_VERSION_ID_ASC',
+  SeasonsByJellyfinFolderIdMinPublishedMovieVersionIdDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_PUBLISHED_MOVIE_VERSION_ID_DESC',
   SeasonsByJellyfinFolderIdMinSmartDownloadEnabledAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_SMART_DOWNLOAD_ENABLED_ASC',
   SeasonsByJellyfinFolderIdMinSmartDownloadEnabledDesc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_SMART_DOWNLOAD_ENABLED_DESC',
   SeasonsByJellyfinFolderIdMinSmartDownloadPreferBahaAsc = 'SEASONS_BY_JELLYFIN_FOLDER_ID__MIN_SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -2208,6 +2285,38 @@ export type LegacyTaskStageFilter = {
   notEqualTo?: InputMaybe<LegacyTaskStage>;
   /** Not included in the specified list. */
   notIn?: InputMaybe<Array<LegacyTaskStage>>;
+};
+
+export enum LibraryType {
+  Mixed = 'MIXED',
+  Movies = 'MOVIES',
+  Shows = 'SHOWS'
+}
+
+/** A filter to be used against LibraryType fields. All fields are combined with a logical ‘and.’ */
+export type LibraryTypeFilter = {
+  /** Not equal to the specified value, treating null like an ordinary value. */
+  distinctFrom?: InputMaybe<LibraryType>;
+  /** Equal to the specified value. */
+  equalTo?: InputMaybe<LibraryType>;
+  /** Greater than the specified value. */
+  greaterThan?: InputMaybe<LibraryType>;
+  /** Greater than or equal to the specified value. */
+  greaterThanOrEqualTo?: InputMaybe<LibraryType>;
+  /** Included in the specified list. */
+  in?: InputMaybe<Array<LibraryType>>;
+  /** Is null (if `true` is specified) or is not null (if `false` is specified). */
+  isNull?: InputMaybe<Scalars['Boolean']>;
+  /** Less than the specified value. */
+  lessThan?: InputMaybe<LibraryType>;
+  /** Less than or equal to the specified value. */
+  lessThanOrEqualTo?: InputMaybe<LibraryType>;
+  /** Equal to the specified value, treating null like an ordinary value. */
+  notDistinctFrom?: InputMaybe<LibraryType>;
+  /** Not equal to the specified value. */
+  notEqualTo?: InputMaybe<LibraryType>;
+  /** Not included in the specified list. */
+  notIn?: InputMaybe<Array<LibraryType>>;
 };
 
 export type MediaRegistrationProgress = {
@@ -2280,7 +2389,6 @@ export type Mutation = {
   enqueueTorrentSeasonMatches: Scalars['Int'];
   importMultiple: Scalars['Int'];
   importSingle: Scalars['Int'];
-  larkSendTestMessage: Scalars['ID'];
   mockEpisodePublish: Scalars['ID'];
   notifyMissingEpisodes: Scalars['Int'];
   parseTorrentTitleForAll: Scalars['ID'];
@@ -2329,6 +2437,8 @@ export type Mutation = {
   updateSeason?: Maybe<UpdateSeasonPayload>;
   /** Updates a single `Season` using a unique key and a patch. */
   updateSeasonById?: Maybe<UpdateSeasonPayload>;
+  /** Updates a single `Season` using a unique key and a patch. */
+  updateSeasonByPublishedMovieVersionId?: Maybe<UpdateSeasonPayload>;
   /** Updates a single `Season` using a unique key and a patch. */
   updateSeasonByTitle?: Maybe<UpdateSeasonPayload>;
   writeMetadata: Scalars['ID'];
@@ -2536,6 +2646,11 @@ export type MutationUpdateSeasonByIdArgs = {
 };
 
 
+export type MutationUpdateSeasonByPublishedMovieVersionIdArgs = {
+  input: UpdateSeasonByPublishedMovieVersionIdInput;
+};
+
+
 export type MutationUpdateSeasonByTitleArgs = {
   input: UpdateSeasonByTitleInput;
 };
@@ -2628,6 +2743,7 @@ export type Query = {
   /** Reads a single `Season` using its globally unique `ID`. */
   season?: Maybe<Season>;
   seasonById?: Maybe<Season>;
+  seasonByPublishedMovieVersionId?: Maybe<Season>;
   seasonByTitle?: Maybe<Season>;
   /** Reads a single `Task` using its globally unique `ID`. */
   task?: Maybe<Task>;
@@ -2859,6 +2975,11 @@ export type QuerySeasonByIdArgs = {
 };
 
 
+export type QuerySeasonByPublishedMovieVersionIdArgs = {
+  publishedMovieVersionId: Scalars['Int'];
+};
+
+
 export type QuerySeasonByTitleArgs = {
   title: Scalars['String'];
 };
@@ -2954,6 +3075,7 @@ export type Season = Node & {
   /** hh:mm air time, or null if unknown, hour can be up to 48, timezone always GMT+8 */
   airTime: Scalars['String'];
   aliases: Array<Maybe<Scalars['String']>>;
+  animeType: AnimeType;
   bangumiId: Scalars['String'];
   bannerImageId?: Maybe<Scalars['Int']>;
   bilibiliMainlandId: Scalars['String'];
@@ -3012,6 +3134,7 @@ export type Season = Node & {
   notifyPublish: Scalars['Boolean'];
   posterImageId?: Maybe<Scalars['Int']>;
   premiereDate?: Maybe<Scalars['String']>;
+  publishedMovieVersionId?: Maybe<Scalars['Int']>;
   smartDownloadEnabled: Scalars['Boolean'];
   smartDownloadPreferBaha: Scalars['Boolean'];
   smartDownloadSubtitle: Scalars['String'];
@@ -3096,6 +3219,8 @@ export type SeasonCondition = {
   airTime?: InputMaybe<Scalars['String']>;
   /** Checks for equality with the object’s `aliases` field. */
   aliases?: InputMaybe<Array<InputMaybe<Scalars['String']>>>;
+  /** Checks for equality with the object’s `animeType` field. */
+  animeType?: InputMaybe<AnimeType>;
   /** Checks for equality with the object’s `bangumiId` field. */
   bangumiId?: InputMaybe<Scalars['String']>;
   /** Checks for equality with the object’s `bannerImageId` field. */
@@ -3154,6 +3279,8 @@ export type SeasonCondition = {
   posterImageId?: InputMaybe<Scalars['Int']>;
   /** Checks for equality with the object’s `premiereDate` field. */
   premiereDate?: InputMaybe<Scalars['String']>;
+  /** Checks for equality with the object’s `publishedMovieVersionId` field. */
+  publishedMovieVersionId?: InputMaybe<Scalars['Int']>;
   /** Checks for equality with the object’s `smartDownloadEnabled` field. */
   smartDownloadEnabled?: InputMaybe<Scalars['Boolean']>;
   /** Checks for equality with the object’s `smartDownloadPreferBaha` field. */
@@ -3200,6 +3327,8 @@ export type SeasonFilter = {
   aliases?: InputMaybe<StringListFilter>;
   /** Checks for all expressions in this list. */
   and?: InputMaybe<Array<SeasonFilter>>;
+  /** Filter by the object’s `animeType` field. */
+  animeType?: InputMaybe<AnimeTypeFilter>;
   /** Filter by the object’s `bangumiId` field. */
   bangumiId?: InputMaybe<StringFilter>;
   /** Filter by the object’s `bannerImageId` field. */
@@ -3284,6 +3413,8 @@ export type SeasonFilter = {
   posterImageId?: InputMaybe<IntFilter>;
   /** Filter by the object’s `premiereDate` field. */
   premiereDate?: InputMaybe<StringFilter>;
+  /** Filter by the object’s `publishedMovieVersionId` field. */
+  publishedMovieVersionId?: InputMaybe<IntFilter>;
   /** Filter by the object’s `smartDownloadEnabled` field. */
   smartDownloadEnabled?: InputMaybe<BooleanFilter>;
   /** Filter by the object’s `smartDownloadPreferBaha` field. */
@@ -3340,6 +3471,7 @@ export type SeasonInput = {
   /** hh:mm air time, or null if unknown, hour can be up to 48, timezone always GMT+8 */
   airTime?: InputMaybe<Scalars['String']>;
   aliases?: InputMaybe<Array<InputMaybe<Scalars['String']>>>;
+  animeType?: InputMaybe<AnimeType>;
   bangumiId?: InputMaybe<Scalars['String']>;
   bannerImageId?: InputMaybe<Scalars['Int']>;
   bilibiliMainlandId?: InputMaybe<Scalars['String']>;
@@ -3511,6 +3643,8 @@ export enum SeasonsOrderBy {
   AirTimeDesc = 'AIR_TIME_DESC',
   AliasesAsc = 'ALIASES_ASC',
   AliasesDesc = 'ALIASES_DESC',
+  AnimeTypeAsc = 'ANIME_TYPE_ASC',
+  AnimeTypeDesc = 'ANIME_TYPE_DESC',
   BangumiIdAsc = 'BANGUMI_ID_ASC',
   BangumiIdDesc = 'BANGUMI_ID_DESC',
   BannerImageIdAsc = 'BANNER_IMAGE_ID_ASC',
@@ -3685,6 +3819,8 @@ export enum SeasonsOrderBy {
   JellyfinFolderByJellyfinFolderIdIsHiddenDesc = 'JELLYFIN_FOLDER_BY_JELLYFIN_FOLDER_ID__IS_HIDDEN_DESC',
   JellyfinFolderByJellyfinFolderIdJellyfinIdAsc = 'JELLYFIN_FOLDER_BY_JELLYFIN_FOLDER_ID__JELLYFIN_ID_ASC',
   JellyfinFolderByJellyfinFolderIdJellyfinIdDesc = 'JELLYFIN_FOLDER_BY_JELLYFIN_FOLDER_ID__JELLYFIN_ID_DESC',
+  JellyfinFolderByJellyfinFolderIdLibraryTypeAsc = 'JELLYFIN_FOLDER_BY_JELLYFIN_FOLDER_ID__LIBRARY_TYPE_ASC',
+  JellyfinFolderByJellyfinFolderIdLibraryTypeDesc = 'JELLYFIN_FOLDER_BY_JELLYFIN_FOLDER_ID__LIBRARY_TYPE_DESC',
   JellyfinFolderByJellyfinFolderIdLocationAsc = 'JELLYFIN_FOLDER_BY_JELLYFIN_FOLDER_ID__LOCATION_ASC',
   JellyfinFolderByJellyfinFolderIdLocationDesc = 'JELLYFIN_FOLDER_BY_JELLYFIN_FOLDER_ID__LOCATION_DESC',
   JellyfinFolderByJellyfinFolderIdNameAsc = 'JELLYFIN_FOLDER_BY_JELLYFIN_FOLDER_ID__NAME_ASC',
@@ -3714,6 +3850,8 @@ export enum SeasonsOrderBy {
   PremiereDateDesc = 'PREMIERE_DATE_DESC',
   PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
   PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
+  PublishedMovieVersionIdAsc = 'PUBLISHED_MOVIE_VERSION_ID_ASC',
+  PublishedMovieVersionIdDesc = 'PUBLISHED_MOVIE_VERSION_ID_DESC',
   SmartDownloadEnabledAsc = 'SMART_DOWNLOAD_ENABLED_ASC',
   SmartDownloadEnabledDesc = 'SMART_DOWNLOAD_ENABLED_DESC',
   SmartDownloadPreferBahaAsc = 'SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -5098,6 +5236,8 @@ export enum TorrentsOrderBy {
   SeasonByMatchedSeasonIdAirTimeDesc = 'SEASON_BY_MATCHED_SEASON_ID__AIR_TIME_DESC',
   SeasonByMatchedSeasonIdAliasesAsc = 'SEASON_BY_MATCHED_SEASON_ID__ALIASES_ASC',
   SeasonByMatchedSeasonIdAliasesDesc = 'SEASON_BY_MATCHED_SEASON_ID__ALIASES_DESC',
+  SeasonByMatchedSeasonIdAnimeTypeAsc = 'SEASON_BY_MATCHED_SEASON_ID__ANIME_TYPE_ASC',
+  SeasonByMatchedSeasonIdAnimeTypeDesc = 'SEASON_BY_MATCHED_SEASON_ID__ANIME_TYPE_DESC',
   SeasonByMatchedSeasonIdBangumiIdAsc = 'SEASON_BY_MATCHED_SEASON_ID__BANGUMI_ID_ASC',
   SeasonByMatchedSeasonIdBangumiIdDesc = 'SEASON_BY_MATCHED_SEASON_ID__BANGUMI_ID_DESC',
   SeasonByMatchedSeasonIdBannerImageIdAsc = 'SEASON_BY_MATCHED_SEASON_ID__BANNER_IMAGE_ID_ASC',
@@ -5156,6 +5296,8 @@ export enum TorrentsOrderBy {
   SeasonByMatchedSeasonIdPosterImageIdDesc = 'SEASON_BY_MATCHED_SEASON_ID__POSTER_IMAGE_ID_DESC',
   SeasonByMatchedSeasonIdPremiereDateAsc = 'SEASON_BY_MATCHED_SEASON_ID__PREMIERE_DATE_ASC',
   SeasonByMatchedSeasonIdPremiereDateDesc = 'SEASON_BY_MATCHED_SEASON_ID__PREMIERE_DATE_DESC',
+  SeasonByMatchedSeasonIdPublishedMovieVersionIdAsc = 'SEASON_BY_MATCHED_SEASON_ID__PUBLISHED_MOVIE_VERSION_ID_ASC',
+  SeasonByMatchedSeasonIdPublishedMovieVersionIdDesc = 'SEASON_BY_MATCHED_SEASON_ID__PUBLISHED_MOVIE_VERSION_ID_DESC',
   SeasonByMatchedSeasonIdSmartDownloadEnabledAsc = 'SEASON_BY_MATCHED_SEASON_ID__SMART_DOWNLOAD_ENABLED_ASC',
   SeasonByMatchedSeasonIdSmartDownloadEnabledDesc = 'SEASON_BY_MATCHED_SEASON_ID__SMART_DOWNLOAD_ENABLED_DESC',
   SeasonByMatchedSeasonIdSmartDownloadPreferBahaAsc = 'SEASON_BY_MATCHED_SEASON_ID__SMART_DOWNLOAD_PREFER_BAHA_ASC',
@@ -5423,6 +5565,18 @@ export type UpdateSeasonByIdInput = {
   seasonPatch: SeasonPatch;
 };
 
+/** All input for the `updateSeasonByPublishedMovieVersionId` mutation. */
+export type UpdateSeasonByPublishedMovieVersionIdInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']>;
+  publishedMovieVersionId: Scalars['Int'];
+  /** An object where the defined keys will be set on the `Season` being updated. */
+  seasonPatch: SeasonPatch;
+};
+
 /** All input for the `updateSeasonByTitle` mutation. */
 export type UpdateSeasonByTitleInput = {
   /**
@@ -5545,7 +5699,7 @@ export type GetImportSeasonQueryVariables = Exact<{
 }>;
 
 
-export type GetImportSeasonQuery = { __typename?: 'Query', seasonById?: { __typename?: 'Season', id: number, title: string, episodesBySeasonId: { __typename?: 'EpisodesConnection', totalCount: number, nodes: Array<{ __typename?: 'Episode', id: number, title: string, index?: number | null, numbering?: any | null, jellyfinEpisodeId?: string | null, airTime?: any | null, matchingTasks: { __typename?: 'TasksConnection', nodes: Array<{ __typename?: 'Task', id: number, type: TaskType, legacyStage: LegacyTaskStage, isFailed: boolean, isCancelled: boolean, workflow?: any | null, version: number } | null> }, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null> } } | null };
+export type GetImportSeasonQuery = { __typename?: 'Query', seasonById?: { __typename?: 'Season', id: number, title: string, episodesBySeasonId: { __typename?: 'EpisodesConnection', totalCount: number, nodes: Array<{ __typename?: 'Episode', id: number, title: string, index?: number | null, numbering?: any | null, isReplaced?: boolean | null, jellyfinEpisodeId?: string | null, airTime?: any | null, matchingTasks: { __typename?: 'TasksConnection', nodes: Array<{ __typename?: 'Task', id: number, type: TaskType, legacyStage: LegacyTaskStage, isFailed: boolean, isCancelled: boolean, workflow?: any | null, version: number } | null> }, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null> } } | null };
 
 export type SearchTorrentQueryVariables = Exact<{
   keyword: Scalars['String'];
@@ -5588,7 +5742,7 @@ export type GetDownloadProgressQuery = { __typename?: 'Query', getDownloadProgre
 
 export type TaskStatusFieldsFragment = { __typename?: 'Task', id: number, type: TaskType, legacyStage: LegacyTaskStage, isFailed: boolean, isCancelled: boolean, workflow?: any | null, version: number };
 
-export type EpisodeStatusFieldsFragment = { __typename?: 'Episode', jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } };
+export type EpisodeStatusFieldsFragment = { __typename?: 'Episode', isReplaced?: boolean | null, jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } };
 
 export type TaskSummaryFieldsFragment = { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null };
 
@@ -5599,7 +5753,7 @@ export type GetTaskSummariesQueryVariables = Exact<{
 
 export type GetTaskSummariesQuery = { __typename?: 'Query', allTasks?: { __typename?: 'TasksConnection', nodes: Array<{ __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null> } | null };
 
-export type Folders_ListFoldersFieldsFragment = { __typename?: 'JellyfinFolder', jellyfinId: string, location: string, name: string, id: number, isDefault: boolean, isHidden: boolean, mappedLocation?: string | null };
+export type Folders_ListFoldersFieldsFragment = { __typename?: 'JellyfinFolder', libraryType: LibraryType, jellyfinId: string, location: string, name: string, id: number, isDefault: boolean, isHidden: boolean, mappedLocation?: string | null };
 
 export type Folders_ListFoldersQueryVariables = Exact<{
   offset?: InputMaybe<Scalars['Int']>;
@@ -5609,7 +5763,7 @@ export type Folders_ListFoldersQueryVariables = Exact<{
 }>;
 
 
-export type Folders_ListFoldersQuery = { __typename?: 'Query', data?: { __typename?: 'JellyfinFoldersConnection', totalCount: number, edges: Array<{ __typename?: 'JellyfinFoldersEdge', node?: { __typename?: 'JellyfinFolder', jellyfinId: string, location: string, name: string, id: number, isDefault: boolean, isHidden: boolean, mappedLocation?: string | null } | null }> } | null };
+export type Folders_ListFoldersQuery = { __typename?: 'Query', data?: { __typename?: 'JellyfinFoldersConnection', totalCount: number, edges: Array<{ __typename?: 'JellyfinFoldersEdge', node?: { __typename?: 'JellyfinFolder', libraryType: LibraryType, jellyfinId: string, location: string, name: string, id: number, isDefault: boolean, isHidden: boolean, mappedLocation?: string | null } | null }> } | null };
 
 export type Folders_UpdateFolderByIdMutationVariables = Exact<{
   id: Scalars['Int'];
@@ -5656,7 +5810,7 @@ export type GetEpisodesStatusQueryVariables = Exact<{
 }>;
 
 
-export type GetEpisodesStatusQuery = { __typename?: 'Query', allEpisodes?: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null }> } | null };
+export type GetEpisodesStatusQuery = { __typename?: 'Query', allEpisodes?: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', isReplaced?: boolean | null, jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null }> } | null };
 
 export type MockEpisodePublishMutationVariables = Exact<{
   episodeId: Scalars['Int'];
@@ -5685,9 +5839,9 @@ export type SmartDownloadStateQuery = { __typename?: 'Query', allTasks?: { __typ
 
 export type DisplayImageFieldsFragment = { __typename?: 'Image', id: number, downloadPath?: string | null };
 
-export type SeasonEpisodesFragment = { __typename?: 'Season', episodesLastSync?: any | null, episodesBySeasonId: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null, rawAirTime?: any | null, bangumiSort?: any | null, id: number, index?: number | null, numbering?: any | null, jellyfinEpisodeId?: string | null, title: string, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null }> } };
+export type SeasonEpisodesFragment = { __typename?: 'Season', episodesLastSync?: any | null, episodesBySeasonId: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null, rawAirTime?: any | null, bangumiSort?: any | null, id: number, index?: number | null, numbering?: any | null, jellyfinEpisodeId?: string | null, title: string, isReplaced?: boolean | null, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null }> } };
 
-export type SeasonConfigFieldsFragment = { __typename?: 'Season', id: number, infoSource: MetadataSource, isMonitoring: boolean, smartDownloadEnabled: boolean, smartDownloadSubtitle: string, smartDownloadPreferBaha: boolean, smartDownloadWindowHours: number, smartDownloadTimeoutMinutes?: number | null, tags: Array<string | null>, title: string, tvdbId: string, tvdbSeason?: number | null, weekday?: number | null, yearAndSemester: string, airTime: string, bangumiId: string, bilibiliMainlandId: string, bilibiliThmId: string, createdAt: any, description: string, aliases: Array<string | null>, episodesSource: MetadataSource, needDownloadCc: boolean, notifyMissing: boolean, notifyPublish: boolean, episodesAutoSync: boolean, downloadOffsetHours: number, integrationsLaniaSync: boolean, downloadSourcesBySeasonId: { __typename?: 'DownloadSourcesConnection', edges: Array<{ __typename?: 'DownloadSourcesEdge', node?: { __typename?: 'DownloadSource', id: number, pattern: string, offset: number } | null }> }, poster?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, banner?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, fanart?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, jellyfinFolder?: { __typename?: 'JellyfinFolder', name: string, location: string } | null };
+export type SeasonConfigFieldsFragment = { __typename?: 'Season', animeType: AnimeType, id: number, infoSource: MetadataSource, isMonitoring: boolean, smartDownloadEnabled: boolean, smartDownloadSubtitle: string, smartDownloadPreferBaha: boolean, smartDownloadWindowHours: number, smartDownloadTimeoutMinutes?: number | null, tags: Array<string | null>, title: string, tvdbId: string, tvdbSeason?: number | null, weekday?: number | null, yearAndSemester: string, airTime: string, bangumiId: string, bilibiliMainlandId: string, bilibiliThmId: string, createdAt: any, description: string, aliases: Array<string | null>, episodesSource: MetadataSource, needDownloadCc: boolean, notifyMissing: boolean, notifyPublish: boolean, episodesAutoSync: boolean, downloadOffsetHours: number, integrationsLaniaSync: boolean, downloadSourcesBySeasonId: { __typename?: 'DownloadSourcesConnection', edges: Array<{ __typename?: 'DownloadSourcesEdge', node?: { __typename?: 'DownloadSource', id: number, pattern: string, offset: number } | null }> }, poster?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, banner?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, fanart?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, jellyfinFolder?: { __typename?: 'JellyfinFolder', name: string, location: string } | null };
 
 export type GetSeasonByIdQueryVariables = Exact<{
   id: Scalars['Int'];
@@ -5696,7 +5850,7 @@ export type GetSeasonByIdQueryVariables = Exact<{
 }>;
 
 
-export type GetSeasonByIdQuery = { __typename: 'Query', seasonById?: { __typename?: 'Season', id: number, infoSource: MetadataSource, isMonitoring: boolean, smartDownloadEnabled: boolean, smartDownloadSubtitle: string, smartDownloadPreferBaha: boolean, smartDownloadWindowHours: number, smartDownloadTimeoutMinutes?: number | null, tags: Array<string | null>, title: string, tvdbId: string, tvdbSeason?: number | null, weekday?: number | null, yearAndSemester: string, airTime: string, bangumiId: string, bilibiliMainlandId: string, bilibiliThmId: string, createdAt: any, description: string, aliases: Array<string | null>, episodesSource: MetadataSource, needDownloadCc: boolean, notifyMissing: boolean, notifyPublish: boolean, episodesAutoSync: boolean, downloadOffsetHours: number, integrationsLaniaSync: boolean, episodesLastSync?: any | null, downloadSourcesBySeasonId: { __typename?: 'DownloadSourcesConnection', edges: Array<{ __typename?: 'DownloadSourcesEdge', node?: { __typename?: 'DownloadSource', id: number, pattern: string, offset: number } | null }> }, poster?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, banner?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, fanart?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, jellyfinFolder?: { __typename?: 'JellyfinFolder', name: string, location: string } | null, episodesBySeasonId: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null, rawAirTime?: any | null, bangumiSort?: any | null, id: number, index?: number | null, numbering?: any | null, jellyfinEpisodeId?: string | null, title: string, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null }> } } | null };
+export type GetSeasonByIdQuery = { __typename: 'Query', seasonById?: { __typename?: 'Season', animeType: AnimeType, id: number, infoSource: MetadataSource, isMonitoring: boolean, smartDownloadEnabled: boolean, smartDownloadSubtitle: string, smartDownloadPreferBaha: boolean, smartDownloadWindowHours: number, smartDownloadTimeoutMinutes?: number | null, tags: Array<string | null>, title: string, tvdbId: string, tvdbSeason?: number | null, weekday?: number | null, yearAndSemester: string, airTime: string, bangumiId: string, bilibiliMainlandId: string, bilibiliThmId: string, createdAt: any, description: string, aliases: Array<string | null>, episodesSource: MetadataSource, needDownloadCc: boolean, notifyMissing: boolean, notifyPublish: boolean, episodesAutoSync: boolean, downloadOffsetHours: number, integrationsLaniaSync: boolean, episodesLastSync?: any | null, downloadSourcesBySeasonId: { __typename?: 'DownloadSourcesConnection', edges: Array<{ __typename?: 'DownloadSourcesEdge', node?: { __typename?: 'DownloadSource', id: number, pattern: string, offset: number } | null }> }, poster?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, banner?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, fanart?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, jellyfinFolder?: { __typename?: 'JellyfinFolder', name: string, location: string } | null, episodesBySeasonId: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null, rawAirTime?: any | null, bangumiSort?: any | null, id: number, index?: number | null, numbering?: any | null, jellyfinEpisodeId?: string | null, title: string, isReplaced?: boolean | null, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null }> } } | null };
 
 export type UpdateSeasonByIdMutationVariables = Exact<{
   id: Scalars['Int'];
@@ -5786,18 +5940,19 @@ export type SearchBangumiQueryVariables = Exact<{
 
 export type SearchBangumiQuery = { __typename?: 'Query', searchBangumi: Array<{ __typename?: 'SearchBangumiSeason', added: boolean, airDate?: string | null, id: string, image?: string | null, previewImage?: string | null, platform?: string | null, aliases: Array<string>, name: string, tags: Array<string> }> };
 
-export type CardSeasonFieldsFragment = { __typename?: 'Season', id: number, title: string, isMonitoring: boolean, poster?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, mainEpisodes: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', title: string, numbering?: any | null, jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null }> } };
+export type CardSeasonFieldsFragment = { __typename?: 'Season', animeType: AnimeType, id: number, title: string, isMonitoring: boolean, poster?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, mainEpisodes: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', title: string, numbering?: any | null, isReplaced?: boolean | null, jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null }> } };
 
 export type ListSeasonCardsQueryVariables = Exact<{
   offset: Scalars['Int'];
   first: Scalars['Int'];
   filter?: InputMaybe<SeasonFilter>;
+  orderBy?: InputMaybe<Array<SeasonsOrderBy> | SeasonsOrderBy>;
 }>;
 
 
-export type ListSeasonCardsQuery = { __typename?: 'Query', allSeasons?: { __typename?: 'SeasonsConnection', totalCount: number, edges: Array<{ __typename?: 'SeasonsEdge', node?: { __typename?: 'Season', id: number, title: string, isMonitoring: boolean, poster?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, mainEpisodes: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', title: string, numbering?: any | null, jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null }> } } | null }> } | null };
+export type ListSeasonCardsQuery = { __typename?: 'Query', allSeasons?: { __typename?: 'SeasonsConnection', totalCount: number, edges: Array<{ __typename?: 'SeasonsEdge', node?: { __typename?: 'Season', animeType: AnimeType, id: number, title: string, isMonitoring: boolean, poster?: { __typename?: 'Image', id: number, downloadPath?: string | null } | null, mainEpisodes: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', title: string, numbering?: any | null, isReplaced?: boolean | null, jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null }> } } | null }> } | null };
 
-export type ListSeasonsFieldsFragment = { __typename?: 'Season', bangumiId: string, airTime: string, weekday?: number | null, isMonitoring: boolean, title: string, id: number, yearAndSemester: string, tvdbId: string, tvdbSeason?: number | null, bilibiliThmId: string, bilibiliMainlandId: string, jellyfinId: string, jellyfinFolderByJellyfinFolderId?: { __typename?: 'JellyfinFolder', name: string } | null, allEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, airedEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, availableEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, firstEpisode: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null } | null }> }, nextEpisode: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null } | null }> }, latestEpisode?: { __typename?: 'Episode', jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null };
+export type ListSeasonsFieldsFragment = { __typename?: 'Season', animeType: AnimeType, bangumiId: string, airTime: string, weekday?: number | null, isMonitoring: boolean, title: string, id: number, yearAndSemester: string, tvdbId: string, tvdbSeason?: number | null, bilibiliThmId: string, bilibiliMainlandId: string, jellyfinId: string, allEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, airedEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, availableEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, firstEpisode: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null } | null }> }, nextEpisode: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null } | null }> }, latestEpisode?: { __typename?: 'Episode', isReplaced?: boolean | null, jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null };
 
 export type ListSeasonsQueryVariables = Exact<{
   offset?: InputMaybe<Scalars['Int']>;
@@ -5808,7 +5963,7 @@ export type ListSeasonsQueryVariables = Exact<{
 }>;
 
 
-export type ListSeasonsQuery = { __typename?: 'Query', allSeasons?: { __typename?: 'SeasonsConnection', totalCount: number, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean }, edges: Array<{ __typename?: 'SeasonsEdge', cursor?: any | null, node?: { __typename?: 'Season', bangumiId: string, airTime: string, weekday?: number | null, isMonitoring: boolean, title: string, id: number, yearAndSemester: string, tvdbId: string, tvdbSeason?: number | null, bilibiliThmId: string, bilibiliMainlandId: string, jellyfinId: string, jellyfinFolderByJellyfinFolderId?: { __typename?: 'JellyfinFolder', name: string } | null, allEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, airedEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, availableEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, firstEpisode: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null } | null }> }, nextEpisode: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null } | null }> }, latestEpisode?: { __typename?: 'Episode', jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null } | null }> } | null };
+export type ListSeasonsQuery = { __typename?: 'Query', allSeasons?: { __typename?: 'SeasonsConnection', totalCount: number, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean }, edges: Array<{ __typename?: 'SeasonsEdge', cursor?: any | null, node?: { __typename?: 'Season', animeType: AnimeType, bangumiId: string, airTime: string, weekday?: number | null, isMonitoring: boolean, title: string, id: number, yearAndSemester: string, tvdbId: string, tvdbSeason?: number | null, bilibiliThmId: string, bilibiliMainlandId: string, jellyfinId: string, allEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, airedEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, availableEpisodes: { __typename?: 'EpisodesConnection', totalCount: number }, firstEpisode: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null } | null }> }, nextEpisode: { __typename?: 'EpisodesConnection', edges: Array<{ __typename?: 'EpisodesEdge', node?: { __typename?: 'Episode', airTime?: any | null } | null }> }, latestEpisode?: { __typename?: 'Episode', isReplaced?: boolean | null, jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null } | null }> } | null };
 
 export type CreateSeasonMutationVariables = Exact<{
   season: SeasonInput;
@@ -5817,12 +5972,12 @@ export type CreateSeasonMutationVariables = Exact<{
 
 export type CreateSeasonMutation = { __typename?: 'Mutation', createSeason?: { __typename?: 'CreateSeasonPayload', season?: { __typename?: 'Season', id: number } | null } | null };
 
-export type JellyfinFolderFieldsFragment = { __typename?: 'JellyfinFolder', id: number, name: string, location: string, isHidden: boolean, isDefault: boolean };
+export type JellyfinFolderFieldsFragment = { __typename?: 'JellyfinFolder', libraryType: LibraryType, id: number, name: string, location: string, isHidden: boolean, isDefault: boolean };
 
 export type GetMetadataPageOptionsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type GetMetadataPageOptionsQuery = { __typename?: 'Query', getAvailableSemesters: Array<string>, allJellyfinFolders?: { __typename?: 'JellyfinFoldersConnection', edges: Array<{ __typename?: 'JellyfinFoldersEdge', node?: { __typename?: 'JellyfinFolder', id: number, name: string, location: string, isHidden: boolean, isDefault: boolean } | null }> } | null };
+export type GetMetadataPageOptionsQuery = { __typename?: 'Query', getAvailableSemesters: Array<string> };
 
 export type DeleteSeasonByIdMutationVariables = Exact<{
   id: Scalars['Int'];
@@ -5834,7 +5989,7 @@ export type DeleteSeasonByIdMutation = { __typename?: 'Mutation', deleteSeasonBy
 export type ListJellyfinFoldersQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ListJellyfinFoldersQuery = { __typename?: 'Query', allJellyfinFolders?: { __typename?: 'JellyfinFoldersConnection', edges: Array<{ __typename?: 'JellyfinFoldersEdge', node?: { __typename?: 'JellyfinFolder', id: number, name: string, location: string, isHidden: boolean, isDefault: boolean } | null }> } | null };
+export type ListJellyfinFoldersQuery = { __typename?: 'Query', allJellyfinFolders?: { __typename?: 'JellyfinFoldersConnection', edges: Array<{ __typename?: 'JellyfinFoldersEdge', node?: { __typename?: 'JellyfinFolder', libraryType: LibraryType, id: number, name: string, location: string, isHidden: boolean, isDefault: boolean } | null }> } | null };
 
 export type WriteSeasonMetadataMutationVariables = Exact<{
   id: Scalars['Int'];
@@ -5849,7 +6004,7 @@ export type GetSeasonsStatusQueryVariables = Exact<{
 }>;
 
 
-export type GetSeasonsStatusQuery = { __typename?: 'Query', allSeasons?: { __typename?: 'SeasonsConnection', edges: Array<{ __typename?: 'SeasonsEdge', node?: { __typename?: 'Season', id: number, latestEpisode?: { __typename?: 'Episode', jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null } | null }> } | null };
+export type GetSeasonsStatusQuery = { __typename?: 'Query', allSeasons?: { __typename?: 'SeasonsConnection', edges: Array<{ __typename?: 'SeasonsEdge', node?: { __typename?: 'Season', id: number, latestEpisode?: { __typename?: 'Episode', isReplaced?: boolean | null, jellyfinEpisodeId?: string | null, airTime?: any | null, id: number, tasks: { __typename?: 'TasksConnection', edges: Array<{ __typename?: 'TasksEdge', node?: { __typename?: 'Task', id: number, type: TaskType, statusSummary?: TaskSummary | null } | null }> } } | null } | null }> } | null };
 
 export type TorrentFieldsFragment = { __typename?: 'Torrent', id: number, displayId: number, channel: TorrentChannel, permalink?: string | null, publishDate: any, size: any, title: string, torrentLink: string, episodeInfo?: any | null, subtitleInfo?: any | null };
 
@@ -5896,16 +6051,16 @@ export type TaskVersionFragment = { __typename?: 'Task', version: number };
 export const TaskDetailsFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"taskDetailsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Task"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"taskEpisodesByTaskId"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"EnumValue","value":"EPISODE_ID_ASC"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"episodeId"}},{"kind":"Field","name":{"kind":"Name","value":"episodeByEpisodeId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"numbering"}},{"kind":"Field","name":{"kind":"Name","value":"seasonBySeasonId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"jellyfinId"}}]}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"isSmartDownload"}},{"kind":"Field","name":{"kind":"Name","value":"batchEntries"}},{"kind":"Field","name":{"kind":"Name","value":"sourcePath"}},{"kind":"Field","name":{"kind":"Name","value":"episodeId"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"downloadPath"}},{"kind":"Field","name":{"kind":"Name","value":"failedAt"}},{"kind":"Field","name":{"kind":"Name","value":"failedReason"}},{"kind":"Field","name":{"kind":"Name","value":"filePath"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"importPath"}},{"kind":"Field","name":{"kind":"Name","value":"isFailed"}},{"kind":"Field","name":{"kind":"Name","value":"isCancelled"}},{"kind":"Field","name":{"kind":"Name","value":"workflow"}},{"kind":"Field","name":{"kind":"Name","value":"version"}},{"kind":"Field","name":{"kind":"Name","value":"nfoPath"}},{"kind":"Field","name":{"kind":"Name","value":"qbtTorrentHash"}},{"kind":"Field","name":{"kind":"Name","value":"legacyStage"}},{"kind":"Field","name":{"kind":"Name","value":"torrentLink"}},{"kind":"Field","name":{"kind":"Name","value":"jellyfinEpisodeId"}},{"kind":"Field","name":{"kind":"Name","value":"torrentTitle"}}]}}]} as unknown as DocumentNode<TaskDetailsFieldsFragment, unknown>;
 export const EpisodeDetailsFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"episodeDetailsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Episode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rawAirTime"}},{"kind":"Field","name":{"kind":"Name","value":"airTime"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"tasksByEpisodeId"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"EnumValue","value":"ID_DESC"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"taskDetailsFields"}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"index"}},{"kind":"Field","name":{"kind":"Name","value":"numbering"}},{"kind":"Field","name":{"kind":"Name","value":"jellyfinEpisodeId"}},{"kind":"Field","name":{"kind":"Name","value":"seasonBySeasonId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"downloadOffsetHours"}}]}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}}]} as unknown as DocumentNode<EpisodeDetailsFieldsFragment, unknown>;
 export const TaskStatusFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"taskStatusFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Task"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"legacyStage"}},{"kind":"Field","name":{"kind":"Name","value":"isFailed"}},{"kind":"Field","name":{"kind":"Name","value":"isCancelled"}},{"kind":"Field","name":{"kind":"Name","value":"workflow"}},{"kind":"Field","name":{"kind":"Name","value":"version"}}]}}]} as unknown as DocumentNode<TaskStatusFieldsFragment, unknown>;
-export const Folders_ListFoldersFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"folders_listFoldersFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"JellyfinFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"jellyfinId"}},{"kind":"Field","name":{"kind":"Name","value":"location"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"isDefault"}},{"kind":"Field","name":{"kind":"Name","value":"isHidden"}},{"kind":"Field","name":{"kind":"Name","value":"mappedLocation"}}]}}]} as unknown as DocumentNode<Folders_ListFoldersFieldsFragment, unknown>;
+export const Folders_ListFoldersFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"folders_listFoldersFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"JellyfinFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"libraryType"}},{"kind":"Field","name":{"kind":"Name","value":"jellyfinId"}},{"kind":"Field","name":{"kind":"Name","value":"location"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"isDefault"}},{"kind":"Field","name":{"kind":"Name","value":"isHidden"}},{"kind":"Field","name":{"kind":"Name","value":"mappedLocation"}}]}}]} as unknown as DocumentNode<Folders_ListFoldersFieldsFragment, unknown>;
 export const ListTasksFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"listTasksFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Task"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"taskEpisodesByTaskId"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"EnumValue","value":"EPISODE_ID_ASC"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"episodeId"}},{"kind":"Field","name":{"kind":"Name","value":"episodeByEpisodeId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"numbering"}},{"kind":"Field","name":{"kind":"Name","value":"seasonBySeasonId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"legacyStage"}},{"kind":"Field","name":{"kind":"Name","value":"isFailed"}},{"kind":"Field","name":{"kind":"Name","value":"isCancelled"}},{"kind":"Field","name":{"kind":"Name","value":"workflow"}},{"kind":"Field","name":{"kind":"Name","value":"version"}},{"kind":"Field","name":{"kind":"Name","value":"jellyfinEpisodeId"}},{"kind":"Field","name":{"kind":"Name","value":"episodeByEpisodeId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"airTime"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"index"}},{"kind":"Field","name":{"kind":"Name","value":"numbering"}},{"kind":"Field","name":{"kind":"Name","value":"seasonBySeasonId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"failedReason"}}]}}]} as unknown as DocumentNode<ListTasksFieldsFragment, unknown>;
 export const TaskSummaryFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"taskSummaryFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Task"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"statusSummary"}}]}}]} as unknown as DocumentNode<TaskSummaryFieldsFragment, unknown>;
-export const EpisodeStatusFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"episodeStatusFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Episode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"jellyfinEpisodeId"}},{"kind":"Field","name":{"kind":"Name","value":"airTime"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","alias":{"kind":"Name","value":"tasks"},"name":{"kind":"Name","value":"tasksByEpisodeId"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}},{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"EnumValue","value":"ID_DESC"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"taskSummaryFields"}}]}}]}}]}}]}}]} as unknown as DocumentNode<EpisodeStatusFieldsFragment, unknown>;
+export const EpisodeStatusFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"episodeStatusFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Episode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"isReplaced"}},{"kind":"Field","name":{"kind":"Name","value":"jellyfinEpisodeId"}},{"kind":"Field","name":{"kind":"Name","value":"airTime"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","alias":{"kind":"Name","value":"tasks"},"name":{"kind":"Name","value":"tasksByEpisodeId"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}},{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"EnumValue","value":"ID_DESC"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"taskSummaryFields"}}]}}]}}]}}]}}]} as unknown as DocumentNode<EpisodeStatusFieldsFragment, unknown>;
 export const SeasonEpisodesFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"seasonEpisodes"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Season"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"episodesLastSync"}},{"kind":"Field","name":{"kind":"Name","value":"episodesBySeasonId"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"EnumValue","value":"INDEX_ASC"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"airTime"}},{"kind":"Field","name":{"kind":"Name","value":"rawAirTime"}},{"kind":"Field","name":{"kind":"Name","value":"bangumiSort"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"index"}},{"kind":"Field","name":{"kind":"Name","value":"numbering"}},{"kind":"Field","name":{"kind":"Name","value":"jellyfinEpisodeId"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"FragmentSpread","name":{"kind":"Name","value":"episodeStatusFields"}}]}}]}}]}}]}}]} as unknown as DocumentNode<SeasonEpisodesFragment, unknown>;
 export const DisplayImageFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"displayImageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Image"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"downloadPath"}}]}}]} as unknown as DocumentNode<DisplayImageFieldsFragment, unknown>;
-export const SeasonConfigFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"seasonConfigFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Season"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"infoSource"}},{"kind":"Field","name":{"kind":"Name","value":"isMonitoring"}},{"kind":"Field","name":{"kind":"Name","value":"smartDownloadEnabled"}},{"kind":"Field","name":{"kind":"Name","value":"smartDownloadSubtitle"}},{"kind":"Field","name":{"kind":"Name","value":"smartDownloadPreferBaha"}},{"kind":"Field","name":{"kind":"Name","value":"smartDownloadWindowHours"}},{"kind":"Field","name":{"kind":"Name","value":"smartDownloadTimeoutMinutes"}},{"kind":"Field","name":{"kind":"Name","value":"tags"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"tvdbId"}},{"kind":"Field","name":{"kind":"Name","value":"tvdbSeason"}},{"kind":"Field","name":{"kind":"Name","value":"weekday"}},{"kind":"Field","name":{"kind":"Name","value":"yearAndSemester"}},{"kind":"Field","name":{"kind":"Name","value":"airTime"}},{"kind":"Field","name":{"kind":"Name","value":"bangumiId"}},{"kind":"Field","name":{"kind":"Name","value":"bilibiliMainlandId"}},{"kind":"Field","name":{"kind":"Name","value":"bilibiliThmId"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"aliases"}},{"kind":"Field","name":{"kind":"Name","value":"episodesSource"}},{"kind":"Field","name":{"kind":"Name","value":"downloadSourcesBySeasonId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"pattern"}},{"kind":"Field","name":{"kind":"Name","value":"offset"}}]}}]}}]}},{"kind":"Field","alias":{"kind":"Name","value":"poster"},"name":{"kind":"Name","value":"imageByPosterImageId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"displayImageFields"}}]}},{"kind":"Field","alias":{"kind":"Name","value":"banner"},"name":{"kind":"Name","value":"imageByBannerImageId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"displayImageFields"}}]}},{"kind":"Field","alias":{"kind":"Name","value":"fanart"},"name":{"kind":"Name","value":"imageByFanartImageId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"displayImageFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"needDownloadCc"}},{"kind":"Field","alias":{"kind":"Name","value":"jellyfinFolder"},"name":{"kind":"Name","value":"jellyfinFolderByJellyfinFolderId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"location"}}]}},{"kind":"Field","name":{"kind":"Name","value":"notifyMissing"}},{"kind":"Field","name":{"kind":"Name","value":"notifyPublish"}},{"kind":"Field","name":{"kind":"Name","value":"episodesAutoSync"}},{"kind":"Field","name":{"kind":"Name","value":"downloadOffsetHours"}},{"kind":"Field","name":{"kind":"Name","value":"integrationsLaniaSync"}}]}}]} as unknown as DocumentNode<SeasonConfigFieldsFragment, unknown>;
-export const CardSeasonFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"cardSeasonFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Season"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"isMonitoring"}},{"kind":"Field","alias":{"kind":"Name","value":"poster"},"name":{"kind":"Name","value":"imageByPosterImageId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"downloadPath"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"thumbnail"},"value":{"kind":"BooleanValue","value":true}}]}]}},{"kind":"Field","name":{"kind":"Name","value":"mainEpisodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"numbering"}},{"kind":"FragmentSpread","name":{"kind":"Name","value":"episodeStatusFields"}}]}}]}}]}}]}}]} as unknown as DocumentNode<CardSeasonFieldsFragment, unknown>;
-export const ListSeasonsFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"listSeasonsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Season"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bangumiId"}},{"kind":"Field","name":{"kind":"Name","value":"airTime"}},{"kind":"Field","name":{"kind":"Name","value":"weekday"}},{"kind":"Field","name":{"kind":"Name","value":"isMonitoring"}},{"kind":"Field","name":{"kind":"Name","value":"jellyfinFolderByJellyfinFolderId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}}]}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"yearAndSemester"}},{"kind":"Field","name":{"kind":"Name","value":"tvdbId"}},{"kind":"Field","name":{"kind":"Name","value":"tvdbSeason"}},{"kind":"Field","name":{"kind":"Name","value":"bilibiliThmId"}},{"kind":"Field","name":{"kind":"Name","value":"bilibiliMainlandId"}},{"kind":"Field","name":{"kind":"Name","value":"jellyfinId"}},{"kind":"Field","alias":{"kind":"Name","value":"allEpisodes"},"name":{"kind":"Name","value":"mainEpisodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}},{"kind":"Field","alias":{"kind":"Name","value":"airedEpisodes"},"name":{"kind":"Name","value":"mainEpisodes"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"airTime"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"lessThanOrEqualTo"},"value":{"kind":"Variable","name":{"kind":"Name","value":"now"}}}]}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}},{"kind":"Field","alias":{"kind":"Name","value":"availableEpisodes"},"name":{"kind":"Name","value":"mainEpisodes"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"jellyfinEpisodeId"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"isNull"},"value":{"kind":"BooleanValue","value":false}}]}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}},{"kind":"Field","alias":{"kind":"Name","value":"firstEpisode"},"name":{"kind":"Name","value":"mainEpisodes"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"airTime"}}]}}]}}]}},{"kind":"Field","alias":{"kind":"Name","value":"nextEpisode"},"name":{"kind":"Name","value":"mainEpisodes"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}},{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"airTime"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"greaterThanOrEqualTo"},"value":{"kind":"Variable","name":{"kind":"Name","value":"now"}}}]}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"airTime"}}]}}]}}]}},{"kind":"Field","alias":{"kind":"Name","value":"latestEpisode"},"name":{"kind":"Name","value":"latestMainEpisode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"atTime"},"value":{"kind":"Variable","name":{"kind":"Name","value":"now"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"episodeStatusFields"}}]}}]}}]} as unknown as DocumentNode<ListSeasonsFieldsFragment, unknown>;
-export const JellyfinFolderFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"jellyfinFolderFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"JellyfinFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"location"}},{"kind":"Field","name":{"kind":"Name","value":"isHidden"}},{"kind":"Field","name":{"kind":"Name","value":"isDefault"}}]}}]} as unknown as DocumentNode<JellyfinFolderFieldsFragment, unknown>;
+export const SeasonConfigFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"seasonConfigFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Season"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"animeType"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"infoSource"}},{"kind":"Field","name":{"kind":"Name","value":"isMonitoring"}},{"kind":"Field","name":{"kind":"Name","value":"smartDownloadEnabled"}},{"kind":"Field","name":{"kind":"Name","value":"smartDownloadSubtitle"}},{"kind":"Field","name":{"kind":"Name","value":"smartDownloadPreferBaha"}},{"kind":"Field","name":{"kind":"Name","value":"smartDownloadWindowHours"}},{"kind":"Field","name":{"kind":"Name","value":"smartDownloadTimeoutMinutes"}},{"kind":"Field","name":{"kind":"Name","value":"tags"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"tvdbId"}},{"kind":"Field","name":{"kind":"Name","value":"tvdbSeason"}},{"kind":"Field","name":{"kind":"Name","value":"weekday"}},{"kind":"Field","name":{"kind":"Name","value":"yearAndSemester"}},{"kind":"Field","name":{"kind":"Name","value":"airTime"}},{"kind":"Field","name":{"kind":"Name","value":"bangumiId"}},{"kind":"Field","name":{"kind":"Name","value":"bilibiliMainlandId"}},{"kind":"Field","name":{"kind":"Name","value":"bilibiliThmId"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"aliases"}},{"kind":"Field","name":{"kind":"Name","value":"episodesSource"}},{"kind":"Field","name":{"kind":"Name","value":"downloadSourcesBySeasonId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"pattern"}},{"kind":"Field","name":{"kind":"Name","value":"offset"}}]}}]}}]}},{"kind":"Field","alias":{"kind":"Name","value":"poster"},"name":{"kind":"Name","value":"imageByPosterImageId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"displayImageFields"}}]}},{"kind":"Field","alias":{"kind":"Name","value":"banner"},"name":{"kind":"Name","value":"imageByBannerImageId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"displayImageFields"}}]}},{"kind":"Field","alias":{"kind":"Name","value":"fanart"},"name":{"kind":"Name","value":"imageByFanartImageId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"displayImageFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"needDownloadCc"}},{"kind":"Field","alias":{"kind":"Name","value":"jellyfinFolder"},"name":{"kind":"Name","value":"jellyfinFolderByJellyfinFolderId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"location"}}]}},{"kind":"Field","name":{"kind":"Name","value":"notifyMissing"}},{"kind":"Field","name":{"kind":"Name","value":"notifyPublish"}},{"kind":"Field","name":{"kind":"Name","value":"episodesAutoSync"}},{"kind":"Field","name":{"kind":"Name","value":"downloadOffsetHours"}},{"kind":"Field","name":{"kind":"Name","value":"integrationsLaniaSync"}}]}}]} as unknown as DocumentNode<SeasonConfigFieldsFragment, unknown>;
+export const CardSeasonFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"cardSeasonFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Season"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"animeType"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"isMonitoring"}},{"kind":"Field","alias":{"kind":"Name","value":"poster"},"name":{"kind":"Name","value":"imageByPosterImageId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"downloadPath"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"thumbnail"},"value":{"kind":"BooleanValue","value":true}}]}]}},{"kind":"Field","name":{"kind":"Name","value":"mainEpisodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"numbering"}},{"kind":"FragmentSpread","name":{"kind":"Name","value":"episodeStatusFields"}}]}}]}}]}}]}}]} as unknown as DocumentNode<CardSeasonFieldsFragment, unknown>;
+export const ListSeasonsFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"listSeasonsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Season"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"animeType"}},{"kind":"Field","name":{"kind":"Name","value":"bangumiId"}},{"kind":"Field","name":{"kind":"Name","value":"airTime"}},{"kind":"Field","name":{"kind":"Name","value":"weekday"}},{"kind":"Field","name":{"kind":"Name","value":"isMonitoring"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"yearAndSemester"}},{"kind":"Field","name":{"kind":"Name","value":"tvdbId"}},{"kind":"Field","name":{"kind":"Name","value":"tvdbSeason"}},{"kind":"Field","name":{"kind":"Name","value":"bilibiliThmId"}},{"kind":"Field","name":{"kind":"Name","value":"bilibiliMainlandId"}},{"kind":"Field","name":{"kind":"Name","value":"jellyfinId"}},{"kind":"Field","alias":{"kind":"Name","value":"allEpisodes"},"name":{"kind":"Name","value":"mainEpisodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}},{"kind":"Field","alias":{"kind":"Name","value":"airedEpisodes"},"name":{"kind":"Name","value":"mainEpisodes"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"airTime"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"lessThanOrEqualTo"},"value":{"kind":"Variable","name":{"kind":"Name","value":"now"}}}]}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}},{"kind":"Field","alias":{"kind":"Name","value":"availableEpisodes"},"name":{"kind":"Name","value":"mainEpisodes"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"jellyfinEpisodeId"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"isNull"},"value":{"kind":"BooleanValue","value":false}}]}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}},{"kind":"Field","alias":{"kind":"Name","value":"firstEpisode"},"name":{"kind":"Name","value":"mainEpisodes"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"airTime"}}]}}]}}]}},{"kind":"Field","alias":{"kind":"Name","value":"nextEpisode"},"name":{"kind":"Name","value":"mainEpisodes"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}},{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"airTime"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"greaterThanOrEqualTo"},"value":{"kind":"Variable","name":{"kind":"Name","value":"now"}}}]}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"airTime"}}]}}]}}]}},{"kind":"Field","alias":{"kind":"Name","value":"latestEpisode"},"name":{"kind":"Name","value":"latestMainEpisode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"atTime"},"value":{"kind":"Variable","name":{"kind":"Name","value":"now"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"episodeStatusFields"}}]}}]}}]} as unknown as DocumentNode<ListSeasonsFieldsFragment, unknown>;
+export const JellyfinFolderFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"jellyfinFolderFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"JellyfinFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"libraryType"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"location"}},{"kind":"Field","name":{"kind":"Name","value":"isHidden"}},{"kind":"Field","name":{"kind":"Name","value":"isDefault"}}]}}]} as unknown as DocumentNode<JellyfinFolderFieldsFragment, unknown>;
 export const TorrentFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"torrentFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Torrent"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"displayId"}},{"kind":"Field","name":{"kind":"Name","value":"channel"}},{"kind":"Field","name":{"kind":"Name","value":"permalink"}},{"kind":"Field","name":{"kind":"Name","value":"publishDate"}},{"kind":"Field","name":{"kind":"Name","value":"size"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"torrentLink"}},{"kind":"Field","name":{"kind":"Name","value":"episodeInfo"}},{"kind":"Field","name":{"kind":"Name","value":"subtitleInfo"}}]}}]} as unknown as DocumentNode<TorrentFieldsFragment, unknown>;
 export const TorrentParseFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"torrentParseFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Torrent"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"organizationParts"}},{"kind":"Field","name":{"kind":"Name","value":"seasonTitleAliases"}},{"kind":"Field","name":{"kind":"Name","value":"matchStatus"}},{"kind":"Field","name":{"kind":"Name","value":"matchedAt"}},{"kind":"Field","name":{"kind":"Name","value":"matchedSeasonId"}},{"kind":"Field","name":{"kind":"Name","value":"seasonByMatchedSeasonId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}}]}}]} as unknown as DocumentNode<TorrentParseFieldsFragment, unknown>;
 export const LiveTaskFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"LiveTask"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Task"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"batchEntries"}},{"kind":"Field","name":{"kind":"Name","value":"version"}},{"kind":"Field","name":{"kind":"Name","value":"workflow"}},{"kind":"Field","name":{"kind":"Name","value":"legacyStage"}},{"kind":"Field","name":{"kind":"Name","value":"isFailed"}},{"kind":"Field","name":{"kind":"Name","value":"isCancelled"}},{"kind":"Field","name":{"kind":"Name","value":"failedReason"}},{"kind":"Field","name":{"kind":"Name","value":"qbtTorrentHash"}},{"kind":"Field","name":{"kind":"Name","value":"torrentTitle"}},{"kind":"Field","name":{"kind":"Name","value":"downloadPath"}},{"kind":"Field","name":{"kind":"Name","value":"importPath"}},{"kind":"Field","name":{"kind":"Name","value":"filePath"}},{"kind":"Field","name":{"kind":"Name","value":"nfoPath"}},{"kind":"Field","name":{"kind":"Name","value":"jellyfinEpisodeId"}}]}}]} as unknown as DocumentNode<LiveTaskFragment, unknown>;
@@ -5948,10 +6103,10 @@ export const GetJellyfinIdByIdDocument = {"kind":"Document","definitions":[{"kin
 export const GetMatchingTorrentsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMatchingTorrents"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"TorrentFilter"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"allTorrents"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"EnumValue","value":"PUBLISH_DATE_ASC"}},{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"episodeInfo"}},{"kind":"Field","name":{"kind":"Name","value":"publishDate"}}]}}]}}]}}]}}]} as unknown as DocumentNode<GetMatchingTorrentsQuery, GetMatchingTorrentsQueryVariables>;
 export const SaveSeasonDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SaveSeason"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"patch"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SaveSeasonPatch"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"saveSeason"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}},{"kind":"Argument","name":{"kind":"Name","value":"patch"},"value":{"kind":"Variable","name":{"kind":"Name","value":"patch"}}}]}]}}]} as unknown as DocumentNode<SaveSeasonMutation, SaveSeasonMutationVariables>;
 export const SearchBangumiDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SearchBangumi"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"keywords"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"useNewBangumiSearchApi"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"searchBangumi"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"keywords"},"value":{"kind":"Variable","name":{"kind":"Name","value":"keywords"}}},{"kind":"Argument","name":{"kind":"Name","value":"useNewBangumiSearchApi"},"value":{"kind":"Variable","name":{"kind":"Name","value":"useNewBangumiSearchApi"}}},{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"added"}},{"kind":"Field","name":{"kind":"Name","value":"airDate"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"image"}},{"kind":"Field","name":{"kind":"Name","value":"previewImage"}},{"kind":"Field","name":{"kind":"Name","value":"platform"}},{"kind":"Field","name":{"kind":"Name","value":"aliases"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"tags"}}]}}]}}]} as unknown as DocumentNode<SearchBangumiQuery, SearchBangumiQueryVariables>;
-export const ListSeasonCardsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ListSeasonCards"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"SeasonFilter"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"allSeasons"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"EnumValue","value":"ID_DESC"}},{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"totalCount"}},{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"cardSeasonFields"}}]}}]}}]}}]}},...CardSeasonFieldsFragmentDoc.definitions,...EpisodeStatusFieldsFragmentDoc.definitions,...TaskSummaryFieldsFragmentDoc.definitions]} as unknown as DocumentNode<ListSeasonCardsQuery, ListSeasonCardsQueryVariables>;
+export const ListSeasonCardsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ListSeasonCards"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"SeasonFilter"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderBy"}},"type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SeasonsOrderBy"}}}},"defaultValue":{"kind":"ListValue","values":[{"kind":"EnumValue","value":"ID_DESC"}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"allSeasons"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderBy"}}},{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"totalCount"}},{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"cardSeasonFields"}}]}}]}}]}}]}},...CardSeasonFieldsFragmentDoc.definitions,...EpisodeStatusFieldsFragmentDoc.definitions,...TaskSummaryFieldsFragmentDoc.definitions]} as unknown as DocumentNode<ListSeasonCardsQuery, ListSeasonCardsQueryVariables>;
 export const ListSeasonsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ListSeasons"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderBy"}},"type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SeasonsOrderBy"}}}},"defaultValue":{"kind":"ListValue","values":[]}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"SeasonFilter"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"now"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Datetime"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"allSeasons"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderBy"}}},{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"totalCount"}},{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"listSeasonsFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"cursor"}}]}}]}}]}},...ListSeasonsFieldsFragmentDoc.definitions,...EpisodeStatusFieldsFragmentDoc.definitions,...TaskSummaryFieldsFragmentDoc.definitions]} as unknown as DocumentNode<ListSeasonsQuery, ListSeasonsQueryVariables>;
 export const CreateSeasonDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateSeason"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"season"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SeasonInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createSeason"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"season"},"value":{"kind":"Variable","name":{"kind":"Name","value":"season"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"season"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]}}]} as unknown as DocumentNode<CreateSeasonMutation, CreateSeasonMutationVariables>;
-export const GetMetadataPageOptionsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMetadataPageOptions"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"getAvailableSemesters"}},{"kind":"Field","name":{"kind":"Name","value":"allJellyfinFolders"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"jellyfinFolderFields"}}]}}]}}]}}]}},...JellyfinFolderFieldsFragmentDoc.definitions]} as unknown as DocumentNode<GetMetadataPageOptionsQuery, GetMetadataPageOptionsQueryVariables>;
+export const GetMetadataPageOptionsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMetadataPageOptions"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"getAvailableSemesters"}}]}}]} as unknown as DocumentNode<GetMetadataPageOptionsQuery, GetMetadataPageOptionsQueryVariables>;
 export const DeleteSeasonByIdDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeleteSeasonById"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteSeasonById"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}]}]}}]} as unknown as DocumentNode<DeleteSeasonByIdMutation, DeleteSeasonByIdMutationVariables>;
 export const ListJellyfinFoldersDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ListJellyfinFolders"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"allJellyfinFolders"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"jellyfinFolderFields"}}]}}]}}]}}]}},...JellyfinFolderFieldsFragmentDoc.definitions]} as unknown as DocumentNode<ListJellyfinFoldersQuery, ListJellyfinFoldersQueryVariables>;
 export const WriteSeasonMetadataDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"WriteSeasonMetadata"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"writeMetadata"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"seasonId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}]}]}}]} as unknown as DocumentNode<WriteSeasonMetadataMutation, WriteSeasonMetadataMutationVariables>;

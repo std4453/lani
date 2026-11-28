@@ -5,7 +5,7 @@ import { identity as fileIdentity, sameFile } from '@/media-pool/files';
 import { FileIdentity } from '@lani/workflow';
 
 import { lockEpisode } from '@/common/episode-lock';
-import { activeTaskWhere } from '../queries';
+import { activeTaskWhere, seasonTasks } from '../queries';
 
 /** 发布格式的解释集中在此：旧任务/单集读取根检查点，批量按 Task 内部条目 ID 读取。 */
 export async function checkPublication(
@@ -16,17 +16,31 @@ export async function checkPublication(
   const { tx, workflow, input } = transaction;
   if (!input.episodeId) throw new Error('剧集已被删除');
   await lockEpisode(tx, input.episodeId);
+  const episode = await tx.episode.findUnique({
+    where: { id: input.episodeId },
+    include: { season: { include: { jellyfinFolder: true } } },
+  });
+  const movie = episode?.season?.animeType === 'MOVIE';
+  if (movie)
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(14522, ${episode.seasonId})::text`;
   const imported = workflow.steps.find(
     (item) => item.atom === 'importFile',
   )?.checkpoint;
   if (verifyFile && imported) {
     if (!imported.mediaVersionId)
       throw new Error('旧任务缺少媒体版本关联，请重新创建任务');
-    const episode = await tx.episode.findUnique({
-      where: { id: input.episodeId },
-      include: { season: { include: { jellyfinFolder: true } } },
-    });
-    if (episode?.currentVersionId !== imported.mediaVersionId)
+
+    const currentSeason = movie
+      ? await tx.season.findUnique({
+          where: { id: episode.seasonId },
+          select: { publishedMovieVersionId: true },
+        })
+      : null;
+    if (
+      episode?.currentVersionId !== imported.mediaVersionId ||
+      (movie &&
+        currentSeason?.publishedMovieVersionId !== imported.mediaVersionId)
+    )
       throw new Error('剧集当前媒体版本已变化');
     const files = await tx.episodeVersionFile.findMany({
       where: { versionId: imported.mediaVersionId },
@@ -52,7 +66,10 @@ export async function checkPublication(
     where: {
       AND: [
         activeTaskWhere,
-        { id: { not: id }, episodes: { some: { episodeId: input.episodeId } } },
+        { id: { not: id } },
+        movie
+          ? seasonTasks(episode.seasonId)
+          : { episodes: { some: { episodeId: input.episodeId } } },
       ],
     },
     select: { workflow: true, batchEntries: true },
@@ -61,7 +78,7 @@ export async function checkPublication(
   const other = candidates.some((task) => {
     const steps = parseWorkflow(task.workflow).steps;
     const entries = batchImportEntries(task.batchEntries).filter(
-      (entry) => entry.episodeId === input.episodeId,
+      (entry) => movie || entry.episodeId === input.episodeId,
     );
     return steps.some(
       (step) =>

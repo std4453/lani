@@ -113,26 +113,42 @@ const pagination = () =>
 const url = () =>
   qs.parse(mockHistory.replace.mock.calls.slice(-1)[0]?.[0].search);
 
-test('shares pagination and search in both directions and never restores filters', async () => {
+test('shares pagination and search in both directions and retains filters', async () => {
   expect(pagination().current).toBe(2);
   toggle();
   expect(container.querySelector('input')?.value).toBe('测试');
   expect(
     container.querySelector('.ant-pagination-item-active')?.textContent,
   ).toBe('2');
-  expect(url()).toEqual({ p: '2', s: '30', q: '测试' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '2',
+    s: '30',
+    q: '测试',
+  });
   act(() => Simulate.click(container.querySelector('.ant-pagination-item-3')!));
   expect(url().p).toBe('3');
   toggle();
   expect(pagination().current).toBe(3);
   expect(tableSearch().value).toBe('测试');
   expect(
-    mockTable.columns?.every((column) => !column.filteredValue?.length),
+    mockTable.columns?.some((column) => column.filteredValue?.includes('true')),
   ).toBe(true);
   await act(async () => {
-    await mockTable.request!({ current: 3, pageSize: 30 }, {}, {});
+    await mockTable.request!(
+      { current: 3, pageSize: 30 },
+      {},
+      { isMonitoring: ['true'] },
+    );
   });
-  expect(url()).toEqual({ p: '3', s: '30', q: '测试' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '3',
+    s: '30',
+    q: '测试',
+  });
   toggle();
   expect(
     container.querySelector('.ant-pagination-item-active')?.textContent,
@@ -146,7 +162,13 @@ test('keeps a pending card search when switching and cancels its debounce', () =
   toggle();
   expect(tableSearch().value).toBe('新的标题');
   expect(pagination().current).toBe(1);
-  expect(url()).toEqual({ p: '1', s: '30', q: '新的标题' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '1',
+    s: '30',
+    q: '新的标题',
+  });
   const count = mockHistory.replace.mock.calls.length;
   act(() => {
     jest.advanceTimersByTime(500);
@@ -166,16 +188,27 @@ test('debounced card searches reset pagination and clearing search removes q', (
   act(() => {
     jest.advanceTimersByTime(300);
   });
-  expect(url()).toEqual({ p: '1', s: '30', q: '新标题' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '1',
+    s: '30',
+    q: '新标题',
+  });
   search('');
   act(() => {
     jest.advanceTimersByTime(300);
   });
-  expect(url()).toEqual({ p: '1', s: '30' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '1',
+    s: '30',
+  });
 });
 
 test.each([false, true])(
-  'late list request cannot refill filters after switching (failure=%s)',
+  'late list request preserves filters after switching (failure=%s)',
   async (failure) => {
     let finish!: () => void;
     mockQuery.mockImplementationOnce(
@@ -202,10 +235,18 @@ test.each([false, true])(
       finish();
       await pending.catch(() => undefined);
     });
-    expect(url()).toEqual({ p: '2', s: '30', q: '测试' });
+    expect(url()).toEqual({
+      c_folder: '9',
+      f_isMonitoring: 'true',
+      p: '2',
+      s: '30',
+      q: '测试',
+    });
     toggle();
     expect(
-      mockTable.columns?.every((column) => !column.filteredValue?.length),
+      mockTable.columns?.some((column) =>
+        column.filteredValue?.includes('true'),
+      ),
     ).toBe(true);
   },
 );
@@ -255,7 +296,13 @@ test('keeps the page when only the surrounding search whitespace changes', () =>
     tableSearch().onChange({ target: { value: '  测试  ' } });
   });
   toggle();
-  expect(url()).toEqual({ p: '2', s: '30', q: '测试' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '2',
+    s: '30',
+    q: '测试',
+  });
   expect(container.querySelector('input')?.value).toBe('  测试  ');
   toggle();
   expect(pagination().current).toBe(2);
@@ -267,7 +314,7 @@ test('reports card loading failures with a toast instead of a persistent alert',
   jest.mocked(handleError).mockClear();
   mockCardQuery.error = error;
   toggle();
-  expect(handleError).toHaveBeenCalledWith(error, '季度列表获取失败');
+  expect(handleError).toHaveBeenCalledWith(error, '动画列表获取失败');
   expect(container.querySelector('.ant-alert')).toBeNull();
   expect(container.textContent).not.toContain('暂无季度');
 });

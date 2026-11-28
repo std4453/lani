@@ -9,6 +9,7 @@ fragment taskStatusFields on Task {
 }
 
 fragment episodeStatusFields on Episode {
+  isReplaced
   jellyfinEpisodeId
   airTime
   id

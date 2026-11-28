@@ -2,17 +2,20 @@ import { Injectable } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { Int, Mutation, Resolver } from '@nestjs/graphql';
 import {
+  BaseItemKind,
   ItemFields,
   JellyfinHelp,
   MetadataRefreshMode,
   TvShowsService,
 } from '@/api/jellyfin';
+import { libraryItems } from '@/season-jellyfin/library-items';
 import config from '@/config';
 import { BatchQueue, QueueEntry } from './batch-queue';
 import { mapPath } from '@/utils/path';
 import path from 'path';
 interface PlayerRequest {
   seriesId: string;
+  movie?: boolean;
   filePath: string;
   season: number;
   index: number;
@@ -80,18 +83,22 @@ export class PlayerRefreshService extends BatchQueue<
         }
         if (![...group].some(([id, entry]) => this.entries.get(id) === entry))
           continue;
-        const { Items } = await TvShowsService.getEpisodes(
-          seriesId,
-          config.jellyfin.dummyUserId,
-          [ItemFields.PATH],
-        );
+        const movie = group.values().next().value.input.movie;
+        const { Items } = movie
+          ? { Items: await libraryItems(seriesId, BaseItemKind.MOVIE) }
+          : await TvShowsService.getEpisodes(
+              seriesId,
+              config.jellyfin.dummyUserId,
+              [ItemFields.PATH],
+            );
         for (const [id, entry] of group) {
           const { season, index, filePath, startedAt } = entry.input;
           // 刷新是异步的；同集旧条目仍可能存在，必须等到实际发布路径被识别。
           const episode = (Items ?? []).find(
             (item) =>
-              item.IndexNumber === index &&
-              item.ParentIndexNumber === season &&
+              (movie ||
+                (item.IndexNumber === index &&
+                  item.ParentIndexNumber === season)) &&
               !!item.Path &&
               path.resolve(mapPath(config.jellyfin.pathMapping, item.Path)) ===
                 path.resolve(filePath),

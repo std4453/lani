@@ -71,7 +71,23 @@ model Image {
   @@map("images")
 }
 
+enum AnimeType {
+  TV
+  MOVIE
+  @@map("anime_type")
+}
+
+enum LibraryType {
+  SHOWS
+  MOVIES
+  MIXED
+  @@map("library_type")
+}
+
 model Season {
+  animeType AnimeType @default(TV) @map("anime_type")
+  publishedMovieVersionId Int? @unique @map("published_movie_version_id")
+  publishedMovieVersion EpisodeVersion? @relation(fields: [publishedMovieVersionId], references: [id], onDelete: SetNull)
   id        Int     @id @default(autoincrement())
   title     String  @unique @default("")
   directory String?
@@ -298,6 +314,7 @@ model TaskEpisode {
 }
 
 model JellyfinFolder {
+  libraryType LibraryType @default(SHOWS) @map("library_type")
   id         Int      @id @default(autoincrement())
   name       String
   jellyfinId String   @unique @map("jellyfin_id")
@@ -370,6 +387,7 @@ enum TorrentPlatform {
 }
 
 enum EpisodeType {
+  MOVIE
   EPISODE
   SP
   OVA
@@ -422,6 +440,7 @@ model EpisodeVersion {
   registrationKey    String @unique @map("registration_key")
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   episode            Episode @relation("EpisodeVersions", fields: [episodeId], references: [id], onDelete: Restrict)
+  publishedMovie      Season?
   currentEpisode     Episode? @relation("CurrentEpisodeVersion")
   files              EpisodeVersionFile[]
 

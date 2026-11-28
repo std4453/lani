@@ -143,8 +143,8 @@ function useColumns() {
           title: (
             <>
               季度{' '}
-              <Tooltip title="根据当前季度列表智能识别">
-                <InfoCircleOutlined aria-label="根据当前季度列表智能识别" />
+              <Tooltip title="根据当前动画列表智能识别">
+                <InfoCircleOutlined aria-label="根据当前动画列表智能识别" />
               </Tooltip>
             </>
           ),

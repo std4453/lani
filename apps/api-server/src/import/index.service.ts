@@ -47,12 +47,15 @@ export class ImportService {
       throw new LaniError('不能重复选择同一文件');
     const id = await this.tasks.creationTransaction(async (tx) => {
       const episodes = await tx.episode.findMany({
+        include: { season: { select: { animeType: true } } },
         where: { id: { in: entries.map((e) => e.episodeId) } },
       });
       if (episodes.length !== entries.length)
         throw new LaniError('部分剧集不存在');
       if (new Set(episodes.map((e) => e.seasonId)).size !== 1)
         throw new LaniError('批量导入必须属于同一季度');
+      if (episodes.length > 1 && episodes[0].season?.animeType === 'MOVIE')
+        throw new LaniError('剧场版每次只能下载一个视频，请删除多余视频');
       const task = await createEpisodeTask(
         this.tasks,
         tx,

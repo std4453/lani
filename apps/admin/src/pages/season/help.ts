@@ -36,6 +36,7 @@ type RawEpisode = NonNullable<
 >;
 
 export interface EpisodeStatusFields {
+  jellyfinEpisodeId?: string | null;
   taskStatus: EpisodeStatus;
   taskLabel?: string;
   taskId?: number;
@@ -61,6 +62,7 @@ type DownloadSource = ExtractNode<
 >;
 
 export interface FormValues {
+  animeType: Season['animeType'];
   isMonitoring: boolean;
   jellyfinFolderDesc: string;
   tags: string[];
@@ -98,6 +100,7 @@ export interface FormValues {
 }
 
 export function queryToFormValues({
+  animeType,
   isMonitoring,
   jellyfinFolder,
   tags,
@@ -131,6 +134,7 @@ export function queryToFormValues({
   integrationsLaniaSync,
 }: Season): FormValues {
   return {
+    animeType,
     isMonitoring,
     jellyfinFolderDesc: jellyfinFolder
       ? `${jellyfinFolder.name} (${jellyfinFolder.location})`
@@ -479,6 +483,7 @@ export function useSeasonPage(id: number) {
   const values = useMemo(
     () => ({
       id,
+      movie: initialValues?.animeType === 'MOVIE',
       episodes,
       reloadConfig,
       reloadEpisodes,
@@ -494,6 +499,7 @@ export function useSeasonPage(id: number) {
       updateTouched,
     }),
     [
+      initialValues?.animeType,
       id,
       episodes,
       reloadConfig,

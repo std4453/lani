@@ -70,8 +70,8 @@ export default function SeasonPage() {
           <Header ref={setHeaderExtraEl} />
           <Connections />
           <Metadata />
-          <DownloadSources />
-          <Notifications />
+          {!values.movie && <DownloadSources />}
+          {!values.movie && <Notifications />}
           <Episodes />
           <div style={{ height: 80 }} />
         </ProForm>

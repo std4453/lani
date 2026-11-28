@@ -1,4 +1,5 @@
-import { CollectionTypeOptions, LibraryStructureService } from '@/api/jellyfin';
+import { libraryType } from './library-type';
+import { LibraryStructureService } from '@/api/jellyfin';
 import { PrismaService } from '@/common/prisma.service';
 import { JellyfinFolder } from '@lani/db';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
@@ -15,25 +16,28 @@ export class JellyfinSyncService implements OnApplicationBootstrap {
   async syncJellyfinFolders() {
     this.logger.log('Syncing jellyfin folders...');
 
-    const folders = (await LibraryStructureService.getVirtualFolders())
-      .filter(
-        (folder) =>
-          folder.Name &&
-          folder.Locations?.length &&
-          folder.ItemId &&
-          // Jellyfin OpenAPI里面写的CollectionTypeOptions是CamelCase的，但实际上
-          // 是全小写
-          folder.CollectionType?.toLowerCase() ===
-            CollectionTypeOptions.TV_SHOWS.toLowerCase(),
-      )
-      .map((folder) => ({
-        name: folder.Name ?? '',
-        location: (folder.Locations ?? [])[0] ?? '',
-        jellyfinId: folder.ItemId ?? '',
-      }))
-      .filter((folder) => !folder.location.startsWith('..'));
-    this.logger.verbose(`Got ${folders.length} folders of type TV_SHOWS`);
-
+    const folders = (await LibraryStructureService.getVirtualFolders()).flatMap(
+      (folder) => {
+        const type = libraryType(folder.CollectionType);
+        const location = folder.Locations?.[0];
+        if (
+          !type ||
+          !location ||
+          location.startsWith('..') ||
+          !folder.Name ||
+          !folder.ItemId
+        )
+          return [];
+        return [
+          {
+            libraryType: type,
+            name: folder.Name,
+            location,
+            jellyfinId: folder.ItemId,
+          },
+        ];
+      },
+    );
     const results = await this.prisma.$transaction([
       this.prisma.jellyfinFolder.findMany(),
       // 由于数据库侧设置 ON DELETE NO ACTION，如果这里试图删除用到的folder，会报错
@@ -44,23 +48,16 @@ export class JellyfinSyncService implements OnApplicationBootstrap {
           },
         },
       }),
-      ...folders.map(({ jellyfinId, location, name }) =>
+      ...folders.map(({ jellyfinId, ...data }) =>
         this.prisma.jellyfinFolder.updateMany({
           where: {
             jellyfinId,
           },
-          data: {
-            name,
-            location,
-          },
+          data,
         }),
       ),
       this.prisma.jellyfinFolder.createMany({
-        data: folders.map(({ jellyfinId, location, name }) => ({
-          jellyfinId,
-          location,
-          name,
-        })),
+        data: folders,
         skipDuplicates: true,
       }),
       this.prisma.jellyfinFolder.findMany(),

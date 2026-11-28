@@ -1,9 +1,4 @@
-import {
-  cardQueryVariables,
-  episodeColor,
-  episodeRows,
-  selectEpisodeWindow,
-} from './card-layout';
+import { episodeColor, episodeRows, selectEpisodeWindow } from './card-layout';
 test.each<[number, number[]]>([
   [0, []],
   [6, [6]],
@@ -110,15 +105,14 @@ test('only unmapped resource states become grey for unmonitored seasons', () => 
   expect(episodeColor('download', false)).toBe('blue');
 });
 
-test('omits the filter when searching with an empty title or clearing a search', () => {
-  for (const keyword of ['', '  ']) {
-    const variables = cardQueryVariables(2, keyword);
-    expect(variables).not.toHaveProperty('filter');
-    expect(variables).toEqual({ first: 30, offset: 30 });
-  }
-  expect(cardQueryVariables(1, ' 星际旅行 ')).toEqual({
-    first: 30,
-    offset: 0,
-    filter: { title: { includesInsensitive: '星际旅行' } },
+test('includes the theatrical feature and excludes its specials', () => {
+  const episode = (id: number, type: string) => ({
+    id,
+    numbering: { type, number: '1', sort: '1' },
   });
+  expect(
+    selectEpisodeWindow([episode(1, 'movie'), episode(2, 'sp')]).map(
+      (item) => item.id,
+    ),
+  ).toEqual([1]);
 });

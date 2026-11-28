@@ -71,7 +71,12 @@ export class SmartDownloadService {
       where: { id: seasonId },
       include: { episodes: true },
     });
-    if (!season?.smartDownloadEnabled || !season.jellyfinId) return null;
+    if (
+      !season?.smartDownloadEnabled ||
+      season.animeType === 'MOVIE' ||
+      !season.jellyfinId
+    )
+      return null;
     const episodes = season.episodes.map((episode) =>
       smartEpisode(episode, season.downloadOffsetHours),
     );
@@ -123,7 +128,11 @@ export class SmartDownloadService {
   private async scan() {
     const started = Date.now();
     const seasons = await this.prisma.season.findMany({
-      where: { smartDownloadEnabled: true, jellyfinId: { not: '' } },
+      where: {
+        animeType: 'TV',
+        smartDownloadEnabled: true,
+        jellyfinId: { not: '' },
+      },
       select: { id: true },
     });
     let created = 0;

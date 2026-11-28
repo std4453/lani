@@ -1,4 +1,5 @@
 import {
+  AnimeType,
   CreateSeasonDocument,
   MetadataSource,
   SearchBangumiQuery,
@@ -149,6 +150,10 @@ export default function AddFromBangumiDialog({
                     mutation: CreateSeasonDocument,
                     variables: {
                       season: {
+                        animeType:
+                          selected.platform === '剧场版'
+                            ? AnimeType.Movie
+                            : AnimeType.Tv,
                         title: selected.name,
                         bangumiId: selected.id,
                         infoSource: MetadataSource.BgmCn,

@@ -12,7 +12,12 @@ export function formatNumber(value: string | number) {
 }
 export function formatEpisode(info?: EpisodeInfo | null): string {
   if (!info) return '-';
-  const prefix = info.type === 'episode' ? '' : info.type.toUpperCase();
+  const prefix =
+    info.type === 'episode'
+      ? ''
+      : info.type === 'movie'
+      ? '剧场版'
+      : info.type.toUpperCase();
   const number = info.index;
   const text =
     number === null || number === undefined
@@ -34,7 +39,7 @@ export function compareEpisodes(
   b: { id: number; numbering?: EpisodeNumbering | null },
 ) {
   const rank = (type?: string) =>
-    ({ episode: 0, sp: 1, ova: 2, oad: 3 }[type ?? 'episode'] ?? 4);
+    ({ movie: 0, episode: 0, sp: 1, ova: 2, oad: 3 }[type ?? 'episode'] ?? 4);
   const value = (e: typeof a) =>
     Number(e.numbering?.sort ?? e.numbering?.number ?? Infinity);
   return (

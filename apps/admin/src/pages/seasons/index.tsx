@@ -1,5 +1,5 @@
 import PageTitle from '@/components/PageTitle';
-import { EpisodeType } from '@/generated/types';
+import { AnimeType, EpisodeType } from '@/generated/types';
 import { useTaskDetailsDialog } from '@/components/TaskDetailsDialog';
 import { TableTitle } from '@/components/Layout';
 import MainTable from '@/components/MainTable';
@@ -49,7 +49,15 @@ import {
 } from '@ant-design/icons';
 import { ActionType } from '@ant-design/pro-table';
 import { ApolloClient, useApolloClient, useQuery } from '@apollo/client';
-import { Button, message, Popconfirm, Space, Tooltip, Typography } from 'antd';
+import {
+  Badge,
+  Button,
+  message,
+  Popconfirm,
+  Space,
+  Tooltip,
+  Typography,
+} from 'antd';
 import { ColumnFilterItem } from 'antd/lib/table/interface';
 import clsx from 'clsx';
 import dayjs from 'dayjs';
@@ -185,21 +193,6 @@ function useColumns({
       })),
     [optionsData],
   );
-  const foldersOptions = useMemo(
-    (): ColumnFilterItem[] =>
-      (extractNode(optionsData?.allJellyfinFolders) ?? []).map((folder) => ({
-        value: folder.id,
-        text: folder.name,
-      })),
-    [optionsData],
-  );
-  const hasHiddenFolder = useMemo(
-    () =>
-      (extractNode(optionsData?.allJellyfinFolders) ?? []).some(
-        (folder) => folder.isHidden,
-      ),
-    [optionsData],
-  );
   const client = useApolloClient();
   const mobile = useMobile();
 
@@ -295,28 +288,12 @@ function useColumns({
           },
         },
         {
-          title: '媒体库',
-          dataIndex: 'folder',
-          width: 140,
-          render: (_, r) => (
-            <ColoredCell
-              status={
-                r.isMonitoring && !r.jellyfinFolderByJellyfinFolderId?.name
-                  ? 'error'
-                  : 'default'
-              }
-            >
-              {r.jellyfinFolderByJellyfinFolderId?.name ?? '-'}
-            </ColoredCell>
-          ),
-          filters: foldersOptions,
-          tooltip: hasHiddenFolder
-            ? '部分媒体库默认隐藏，筛选后可见'
-            : undefined,
-          stateKey: {
-            filter: 'folder',
-            mapValue: (f) => Number(f),
-          },
+          title: '类型',
+          dataIndex: 'animeType',
+          width: 108,
+          valueEnum: { TV: { text: '季番' }, MOVIE: { text: '剧场版' } },
+          filters: true,
+          stateKey: { filter: 'animeType' },
         },
         {
           title: '最新集',
@@ -469,21 +446,12 @@ function useColumns({
           fixed: 'right',
         },
       ],
-      [
-        mobile,
-        semesterOptions,
-        foldersOptions,
-        hasHiddenFolder,
-        openTaskDetails,
-        history,
-        client,
-      ],
+      [mobile, semesterOptions, openTaskDetails, history, client],
     ),
   );
 }
 
-async function querySeasons(
-  client: ApolloClient<object>,
+function seasonVariables(
   // search
   {
     pageSize = 10,
@@ -511,17 +479,20 @@ async function querySeasons(
     isMonitoring,
     yearAndSemester,
     folder,
+    animeType,
     episodes: episodesFilter,
   }: {
     isMonitoring?: ('true' | 'false')[];
     yearAndSemester?: string[];
     folder?: number[];
+    animeType?: AnimeType[];
     episodes?: EpisodesFilter[];
   },
 ) {
   const now = new Date();
   const titleKeyword = keyword?.trim();
   const filter: SeasonFilter = {
+    ...(animeType?.length ? { animeType: { in: animeType } } : {}),
     ...(titleKeyword
       ? {
           title: {
@@ -573,7 +544,7 @@ async function querySeasons(
             },
             episodesBySeasonId: {
               some: {
-                episodeType: { equalTo: EpisodeType.Episode },
+                episodeType: { in: [EpisodeType.Episode, EpisodeType.Movie] },
                 jellyfinEpisodeId: {
                   isNull: true,
                 },
@@ -593,7 +564,7 @@ async function querySeasons(
             // 不存在存在已放送且未完成下载
             episodesBySeasonId: {
               none: {
-                episodeType: { equalTo: EpisodeType.Episode },
+                episodeType: { in: [EpisodeType.Episode, EpisodeType.Movie] },
                 jellyfinEpisodeId: {
                   isNull: true,
                 },
@@ -609,7 +580,7 @@ async function querySeasons(
             // 不存在已放送
             episodesBySeasonId: {
               none: {
-                episodeType: { equalTo: EpisodeType.Episode },
+                episodeType: { in: [EpisodeType.Episode, EpisodeType.Movie] },
                 airTime: {
                   lessThanOrEqualTo: now,
                 },
@@ -623,7 +594,11 @@ async function querySeasons(
             episodesBySeasonId: {
               every: {
                 or: [
-                  { episodeType: { notEqualTo: EpisodeType.Episode } },
+                  {
+                    episodeType: {
+                      notIn: [EpisodeType.Episode, EpisodeType.Movie],
+                    },
+                  },
                   { airTime: { lessThanOrEqualTo: now } },
                 ],
               },
@@ -659,17 +634,23 @@ async function querySeasons(
         : [SeasonsOrderBy.YearAndSemesterCanonicalDesc]
       : []),
   ];
+  return {
+    first: pageSize,
+    offset: pageSize * (current - 1),
+    orderBy: orderBy.length ? orderBy : [SeasonsOrderBy.IdDesc],
+    filter,
+    now,
+  };
+}
+
+async function querySeasons(
+  client: ApolloClient<object>,
+  ...args: Parameters<typeof seasonVariables>
+) {
   try {
     const { data } = await client.query({
       query: ListSeasonsDocument,
-      variables: {
-        first: pageSize,
-        offset: pageSize * (current - 1),
-        // 默认按照Id倒序，方便找到最新的季度
-        orderBy: orderBy.length > 0 ? orderBy : [SeasonsOrderBy.IdDesc],
-        ...(Object.keys(filter).length > 0 ? { filter } : undefined),
-        now,
-      },
+      variables: seasonVariables(...args),
     });
     const result = data.allSeasons;
     if (!result) {
@@ -683,7 +664,7 @@ async function querySeasons(
       total: result.totalCount,
     };
   } catch (error) {
-    handleError(error, '季度列表获取失败');
+    handleError(error, '动画列表获取失败');
     return {
       success: false,
     };
@@ -752,9 +733,6 @@ export default withAntdSearch(function MetadataPage() {
       current,
       pageSize: 30,
       keyword: keyword.trim(),
-      search: {},
-      filter: {},
-      custom: {},
     };
     stateRef.current = state;
     update({ current });
@@ -764,7 +742,12 @@ export default withAntdSearch(function MetadataPage() {
       hash: '',
       search: qs.stringify(
         encodeAntdSearch(
-          { current, pageSize: state.pageSize, keyword: state.keyword },
+          {
+            ...state.search,
+            current,
+            pageSize: state.pageSize,
+            keyword: state.keyword,
+          },
           state.sort,
           state.filter,
           state.custom,
@@ -787,13 +770,34 @@ export default withAntdSearch(function MetadataPage() {
     cardMode ? inactiveSeasonIds : seasonIds,
   );
   const modeLabel = cardMode ? '卡片模式' : '列表模式';
+  const view = stateRef.current;
+  const filterCount =
+    Object.values(view.filter).filter((v) => v?.length).length +
+    Object.values(view.sort).filter(Boolean).length;
+  const cardVariables = useMemo(() => {
+    const { now, ...variables } = seasonVariables(view, view.sort, view.filter);
+    return variables;
+  }, [view]);
   const modeButton = (
-    <Tooltip key="view-mode" title={modeLabel}>
+    <Tooltip
+      key="view-mode"
+      title={
+        cardMode && filterCount ? '筛选中，可切换到列表模式调整' : modeLabel
+      }
+    >
       <Button
         type="text"
         aria-label={modeLabel}
         aria-pressed={cardMode}
-        icon={cardMode ? <AppstoreOutlined /> : <UnorderedListOutlined />}
+        icon={
+          cardMode ? (
+            <Badge count={filterCount} size="small">
+              <AppstoreOutlined />
+            </Badge>
+          ) : (
+            <UnorderedListOutlined />
+          )
+        }
         onClick={() => {
           const next = !cardMode;
           syncViewSearch(
@@ -866,23 +870,23 @@ export default withAntdSearch(function MetadataPage() {
   const title = (
     <TableTitle>
       {testRoutingEnabled ? (
-        <TestRoutingTitle>元数据</TestRoutingTitle>
+        <TestRoutingTitle>动画列表</TestRoutingTitle>
       ) : (
-        '元数据'
+        '动画列表'
       )}
     </TableTitle>
   );
 
   return (
     <SeasonsStatusContext.Provider value={seasonsStatus}>
-      <PageTitle title="元数据" />
+      <PageTitle title="动画列表" />
       {cardMode ? (
         <SeasonCards
           title={title}
           actions={actions}
           modeButton={modeButton}
           page={stateRef.current.current ?? 1}
-          keyword={stateRef.current.keyword}
+          variables={cardVariables}
           searchText={searchText}
           setSearchText={setSearchText}
           onSearch={(keyword) => syncViewSearch(1, keyword)}

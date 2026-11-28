@@ -104,6 +104,7 @@ export function calcEpisodeStatus(episode: EpisodeStatusFieldsFragment): {
   label?: string;
 } {
   const task = extractNode(episode.tasks)?.[0];
+  if (episode.isReplaced) return { status: 'AVAILABLE', label: '已下载' };
   if (episode.jellyfinEpisodeId) {
     return { status: 'AVAILABLE' };
   } else if (task) {

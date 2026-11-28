@@ -181,7 +181,7 @@ export default function Metadata() {
         label={
           <>
             放送日程&nbsp;
-            <Tooltip title="只影响季度列表页展示和筛选，下载时间以剧集数据为准。未来可能会用于日程表展示">
+            <Tooltip title="只影响动画列表页展示和筛选，下载时间以剧集数据为准。未来可能会用于日程表展示">
               <QuestionCircleOutlined />
             </Tooltip>
           </>
@@ -269,18 +269,24 @@ export default function Metadata() {
           {({ poster, fanart, banner }) => (
             <div className={styles.images}>
               <ImageDisplay
-                reload={async () => (await reloadImages())?.poster?.downloadPath}
+                reload={async () =>
+                  (await reloadImages())?.poster?.downloadPath
+                }
                 src={poster?.downloadPath}
                 className={styles.posterContainer}
               />
               <div className={styles.rightColumn}>
                 <ImageDisplay
-                  reload={async () => (await reloadImages())?.banner?.downloadPath}
+                  reload={async () =>
+                    (await reloadImages())?.banner?.downloadPath
+                  }
                   src={banner?.downloadPath}
                   className={styles.bannerContainer}
                 />
                 <ImageDisplay
-                  reload={async () => (await reloadImages())?.fanart?.downloadPath}
+                  reload={async () =>
+                    (await reloadImages())?.fanart?.downloadPath
+                  }
                   src={fanart?.downloadPath}
                   className={styles.fanartContainer}
                 />

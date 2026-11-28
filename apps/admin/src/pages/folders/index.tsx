@@ -1,3 +1,4 @@
+import { LibraryTag, libraryLabels } from '@/components/LibraryTag';
 import PageTitle from '@/components/PageTitle';
 import AsyncButton from '@/components/AsyncButton';
 import { TableTitle } from '@/components/Layout';
@@ -11,6 +12,7 @@ import {
   Folders_SyncJellyfinFoldersDocument,
   Folders_UpdateFolderByIdDocument,
   JellyfinFoldersOrderBy,
+  LibraryType,
 } from '@/generated/types';
 import { handleError } from '@/utils/error';
 import { ExcludeTypename } from '@/utils/graphql';
@@ -80,6 +82,17 @@ function useColumns(action: MutableRefObject<ActionType | undefined>) {
           width: 120,
         },
         {
+          title: '类型',
+          dataIndex: 'libraryType',
+          width: 120,
+          render: (_, row) => <LibraryTag type={row.libraryType} />,
+          filters: Object.entries(libraryLabels).map(([value, text]) => ({
+            value,
+            text,
+          })),
+          stateKey: { filter: 'libraryType' },
+        },
+        {
           title: '原始路径',
           tooltip: 'Jellyfin内配置的媒体库路径',
           dataIndex: 'location',
@@ -95,7 +108,7 @@ function useColumns(action: MutableRefObject<ActionType | undefined>) {
         },
         {
           title: '可见性',
-          tooltip: '季度列表页未筛选媒体库时，是否展示对应媒体库的季度',
+          tooltip: '动画列表页未筛选媒体库时，是否展示对应媒体库的季度',
           dataIndex: 'isHidden',
           valueEnum: {
             false: {
@@ -196,7 +209,7 @@ function FoldersPage() {
   const action = useRef<ActionType>();
   const columns = useColumns(action);
   const props = useAntdSearchProps(
-    async ({ pageSize = 10, current = 1, sort }) => {
+    async ({ pageSize = 10, current = 1, sort, filter }) => {
       const orderBy: JellyfinFoldersOrderBy[] = [
         ...(sort.name
           ? sort.name === 'ascend'
@@ -209,6 +222,15 @@ function FoldersPage() {
           query: Folders_ListFoldersDocument,
           variables: {
             orderBy,
+            filter: filter.libraryType?.length
+              ? {
+                  libraryType: {
+                    in: Object.values(LibraryType).filter((type) =>
+                      filter.libraryType?.includes(type),
+                    ),
+                  },
+                }
+              : undefined,
             first: pageSize,
             offset: (current - 1) * pageSize,
           },

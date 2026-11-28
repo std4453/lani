@@ -381,6 +381,7 @@ export function useEpisodeStatus(episodes: Episode[]) {
     for (const item of episodesStatus) {
       const { status, label, taskId, taskType } = calcEpisodeStatus(item);
       episodesStatusMap[item.id] = {
+        jellyfinEpisodeId: item.jellyfinEpisodeId,
         taskStatus: status,
         taskLabel: label,
         taskId,
@@ -400,6 +401,7 @@ export default function Episodes() {
   const {
     id,
     episodes,
+    movie,
     formRef,
     syncEpisodes,
     episodesLastSync,
@@ -549,6 +551,12 @@ export default function Episodes() {
         ]}
         width="sm"
       />
+      {movie &&
+        formRef.current?.getFieldValue('episodesSource') ===
+          MetadataSource.BgmCn &&
+        !episodes.some((e) => e.numbering?.type === 'movie') && (
+          <Alert type="info" message="Bangumi 暂无本篇章节" showIcon />
+        )}
       <Form.Item label="批量操作" {...formItemProps}>
         <div className={styles.actions}>
           <Button
@@ -556,6 +564,7 @@ export default function Episodes() {
             ghost
             onClick={() => {
               void openImportMultipleDialog({
+                movie,
                 seasonId: id,
                 episodes,
                 async onResolve() {
@@ -565,11 +574,12 @@ export default function Episodes() {
               });
             }}
           >
-            批量导入…
+            {movie ? '导入…' : '批量导入…'}
           </Button>
           <Button
             onClick={() => {
               void openBatchDownload({
+                movie,
                 seasonId: id,
                 title: formRef.current?.getFieldValue('title') ?? '',
                 async onResolve() {
@@ -579,7 +589,7 @@ export default function Episodes() {
               });
             }}
           >
-            整季下载
+            {movie ? '选择种子下载' : '整季下载'}
           </Button>
         </div>
       </Form.Item>
@@ -587,7 +597,10 @@ export default function Episodes() {
         <div ref={tableRef} className={styles.table}>
           <ProTable<Episode>
             columns={columns}
-            dataSource={episodes}
+            dataSource={episodes.map((e) => ({
+              ...e,
+              ...episodesStatus?.[e.id],
+            }))}
             rowKey="id"
             pagination={false}
             toolBarRender={false}

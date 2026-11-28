@@ -1,4 +1,5 @@
 import path from 'path';
+import { libraryItems } from './library-items';
 import { getSeasonDirectory } from '@/utils/season-directory';
 import {
   BaseItemKind,
@@ -90,40 +91,15 @@ export class SeasonJellyfinService {
     });
   }
 
-  private async getSeries(jellyfinFolderId: string): Promise<BaseItemDto[]> {
-    const result: BaseItemDto[] = [];
-    const limit = 100;
-    for (let startIndex = 0; ; ) {
-      const page = await JellyfinHelp.getItems({
-        userId: config.jellyfin.dummyUserId,
-        parentId: jellyfinFolderId,
-        recursive: true,
-        includeItemTypes: [BaseItemKind.SERIES],
-        fields: [ItemFields.PATH, ItemFields.PROVIDER_IDS],
-        startIndex,
-        limit,
-        enableTotalRecordCount: true,
-      });
-      const items = page.Items ?? [];
-      result.push(...items);
-      startIndex += items.length;
-      if (
-        !items.length ||
-        (page.TotalRecordCount != null
-          ? startIndex >= page.TotalRecordCount
-          : items.length < limit)
-      )
-        break;
-    }
-    return result;
-  }
-
   async syncJellyfinSeriesId(
     season: SeasonWithJellyfinFolder,
     series?: BaseItemDto[],
   ) {
     const { id: seasonId, jellyfinId, title, jellyfinFolder } = season;
-    const items = series ?? (await this.getSeries(jellyfinFolder.jellyfinId));
+    if (season.animeType === 'MOVIE') return false;
+    const items =
+      series ??
+      (await libraryItems(jellyfinFolder.jellyfinId, BaseItemKind.SERIES));
     const laniId = (item: BaseItemDto) =>
       Object.entries(item.ProviderIds ?? {}).find(
         ([key]) => key.toLowerCase() === 'lani',
@@ -260,6 +236,7 @@ export class SeasonJellyfinService {
     // 已经写入硬盘，且缺少 Jellyfin ID 的季度
     const seasons = await this.prisma.season.findMany({
       where: {
+        animeType: 'TV',
         jellyfinId: '',
         lastWriteToDisk: {
           not: null,
@@ -273,7 +250,10 @@ export class SeasonJellyfinService {
         try {
           const folderId = season.jellyfinFolder.jellyfinId;
           if (!libraries.has(folderId))
-            libraries.set(folderId, this.getSeries(folderId));
+            libraries.set(
+              folderId,
+              libraryItems(folderId, BaseItemKind.SERIES),
+            );
           return await this.syncJellyfinSeriesId(
             season,
             await libraries.get(folderId),

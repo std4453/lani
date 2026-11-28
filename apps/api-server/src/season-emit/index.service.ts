@@ -1,3 +1,4 @@
+import { writeSeasonNfo } from '@/utils/season-nfo';
 import { MediaOperations } from '@/common/media-operations';
 import { SeasonMediaService } from './media.service';
 import { PrismaService } from '@/common/prisma.service';
@@ -20,7 +21,7 @@ import { findActiveSeasonTask } from '@/task/queries';
 import {
   getSeasonDirectory,
   resolveSeasonPath,
-  sanitizeSeasonDirectory,
+  intendedDirectory,
 } from '@/utils/season-directory';
 
 @Injectable()
@@ -68,7 +69,11 @@ export class SeasonEmitService {
     // 发布中的任务会写入最新元数据；避免与正在替换的媒体版本交错写文件。
     if (await findActiveSeasonTask(this.prisma, seasonId)) return false;
     const episodes = await this.prisma.episode.findMany({
-      where: { seasonId, currentVersionId: { not: null } },
+      where: {
+        seasonId,
+        season: { animeType: 'TV' },
+        currentVersionId: { not: null },
+      },
       include: {
         currentVersion: { include: { files: { include: { asset: true } } } },
       },
@@ -100,7 +105,10 @@ export class SeasonEmitService {
       `Writing metadata for season #${season.id} (${season.title})`,
     );
 
-    const directory = sanitizeSeasonDirectory(season.title);
+    const directory =
+      season.animeType === 'MOVIE' && season.publishedMovieVersionId
+        ? getSeasonDirectory(season)
+        : intendedDirectory(season);
     const oldDirectory = getSeasonDirectory(season);
     const renamed = oldDirectory !== directory;
     // 改名由季度媒体服务在检查历史登记后预留目录。
@@ -123,7 +131,14 @@ export class SeasonEmitService {
       } catch (error) {
         if (error.code !== 'ENOENT') throw error;
       }
-      if (exists && !(await this.ownsDirectory(target, season.id))) {
+      if (
+        exists &&
+        !(await this.ownsDirectory(
+          target,
+          season.id,
+          season.animeType === 'MOVIE',
+        ))
+      ) {
         throw new Error('目标季度目录已存在，无法写入');
       }
     }
@@ -157,7 +172,7 @@ export class SeasonEmitService {
     this.logger.verbose(
       `Writing .nfo file for season #${season.id} (${season.title})...`,
     );
-    const { modified: nfoEmitted, nfoPath } = await this.emitNfo(season);
+    const { modified: nfoEmitted, nfoPath } = await writeSeasonNfo(season);
     if (nfoEmitted) {
       this.logger.verbose(
         `Write .nfo file for season #${season.id} (${season.title}) success, file written to ${nfoPath}`,
@@ -228,7 +243,11 @@ export class SeasonEmitService {
     return { oldPath, newPath };
   }
 
-  private async ownsDirectory(directory: string, seasonId: number) {
+  private async ownsDirectory(
+    directory: string,
+    seasonId: number,
+    movie: boolean,
+  ) {
     const ownsNfo = (node: any, id: number) =>
       [...(node?.uniqueid ?? []), ...(node?.uniqueId ?? [])].some(
         (value) =>
@@ -236,14 +255,18 @@ export class SeasonEmitService {
           String(value._) === String(id),
       );
     try {
-      const xml = await fs.readFile(path.join(directory, 'tvshow.nfo'), 'utf8');
-      const { tvshow } = await xml2js.parseStringPromise(xml);
-      return ownsNfo(tvshow, seasonId);
+      const xml = await fs.readFile(
+        path.join(directory, movie ? 'movie.nfo' : 'tvshow.nfo'),
+        'utf8',
+      );
+      const metadata = await xml2js.parseStringPromise(xml);
+      return ownsNfo(movie ? metadata.movie : metadata.tvshow, seasonId);
     } catch (error) {
       // 已有但归属不明、损坏或不可读的季度 NFO 不能被剧集证据覆盖。
       if (error.code !== 'ENOENT') return false;
     }
 
+    if (movie) return false;
     // 手动导入和下载导入可能先于季度同步，只写了剧集 NFO。
     // 只认可当前季度的剧集在标准导入位置留下的 Lani ID。
     const episodes = await this.prisma.episode.findMany({
@@ -269,70 +292,6 @@ export class SeasonEmitService {
       }
     }
     return false;
-  }
-
-  private async emitNfo({
-    title,
-    directory,
-    description,
-    tags,
-    tvdbId,
-    bangumiId,
-    dandanplayAnimeId,
-    id,
-    yearAndSemester,
-    jellyfinFolder: { location: jellyfinFolderRoot },
-  }: SeasonWithFolderAndImages) {
-    const seasonRoot = mapPath(config.jellyfin.pathMapping, jellyfinFolderRoot);
-    const nfoPath = path.join(
-      resolveSeasonPath(seasonRoot, directory ?? ''),
-      'tvshow.nfo',
-    );
-    // https://kodi.wiki/view/NFO_files/TV_shows
-    const modified = await writeXMLFileIdempotent(
-      nfoPath,
-      {
-        title: [title],
-        ...(description ? { plot: [description] } : undefined),
-        tag: tags,
-        uniqueid: [
-          {
-            $: {
-              type: 'lani',
-              default: 'true',
-            },
-            _: id,
-          },
-          tvdbId
-            ? {
-                $: {
-                  type: 'tvdb',
-                },
-                _: tvdbId,
-              }
-            : undefined,
-          bangumiId
-            ? {
-                $: {
-                  type: 'bangumi',
-                },
-                _: bangumiId,
-              }
-            : undefined,
-          dandanplayAnimeId
-            ? { $: { type: 'DanmuID' }, _: `dandan:${dandanplayAnimeId}` }
-            : undefined,
-        ].filter(Boolean),
-        ...(yearAndSemester
-          ? { year: [yearAndSemester.substring(0, 4)] }
-          : undefined),
-      },
-      {
-        rootType: 'tvshow',
-        removeKeys: ['uniqueid', 'uniqueId'],
-      },
-    );
-    return { modified, nfoPath };
   }
 
   private async emitImages({

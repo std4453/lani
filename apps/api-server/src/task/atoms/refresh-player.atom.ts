@@ -25,9 +25,12 @@ export class RefreshPlayerAtom extends BatchableEpisodeAtom {
     if (!filePath) throw new Error('缺少已导入的视频路径，无法确认播放器条目');
     const episode = await this.prisma.episode.findUnique({
       where: { id: episodeId },
-      include: { season: true },
+      include: { season: { include: { jellyfinFolder: true } } },
     });
-    const jellyfinSeriesId = episode.season.jellyfinId;
+    const movie = episode.season.animeType === 'MOVIE';
+    const jellyfinSeriesId = movie
+      ? episode.season.jellyfinFolder.jellyfinId
+      : episode.season.jellyfinId;
     if (!jellyfinSeriesId)
       throw new Error('未获取到季度对应的 Jellyfin ID，无法刷新');
     const { season, index } = jellyfinNumber(episode);
@@ -40,6 +43,7 @@ export class RefreshPlayerAtom extends BatchableEpisodeAtom {
       return await context.waitFor(
         this.refresh.enqueue(key, {
           seriesId: jellyfinSeriesId,
+          movie,
           filePath,
           season,
           index,

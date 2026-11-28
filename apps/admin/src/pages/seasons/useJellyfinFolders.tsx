@@ -1,6 +1,7 @@
 import { ListJellyfinFoldersDocument } from '@/generated/types';
 import { extractNode } from '@/utils/graphql';
 import { useQuery } from '@apollo/client';
+import { LibraryTag } from '@/components/LibraryTag';
 import { Select, SelectProps } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -34,7 +35,8 @@ export function useJellyfinFolders(visible: boolean) {
     children: (extractNode(foldersData?.allJellyfinFolders) ?? []).map(
       (folder) => (
         <Select.Option key={folder.id} value={folder.id}>
-          {folder.name} ({folder.location})
+          <LibraryTag type={folder.libraryType} />
+          {folder.name}
         </Select.Option>
       ),
     ),

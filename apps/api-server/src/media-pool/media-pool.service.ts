@@ -297,11 +297,15 @@ export class MediaPool {
       await context.assertActive();
       const next = await this.version(versionId);
       const episode = next.episode;
+      const movie = episode.season.animeType === 'MOVIE';
+      const publishedId = movie
+        ? episode.season.publishedMovieVersionId
+        : episode.currentVersionId;
       const old =
-        episode.currentVersionId === versionId
+        publishedId === versionId
           ? next
-          : episode.currentVersionId
-          ? await this.version(episode.currentVersionId)
+          : publishedId
+          ? await this.version(publishedId)
           : null;
       if (
         episode.currentVersionId === null &&
@@ -359,7 +363,22 @@ export class MediaPool {
         for (const file of published)
           if (!sameFile(file.identity, await identity(file.target)))
             throw new Error('提交前媒体目标发生变化');
-        if (episode.currentVersionId !== versionId) {
+        if (publishedId !== versionId) {
+          if (movie) {
+            const updated = await tx.season.updateMany({
+              where: {
+                id: episode.seasonId,
+                publishedMovieVersionId: publishedId,
+              },
+              data: { publishedMovieVersionId: versionId },
+            });
+            if (!updated.count) throw new Error('剧场版当前版本已变化');
+            if (old && old.episodeId !== next.episodeId)
+              await tx.episode.update({
+                where: { id: old.episodeId },
+                data: { jellyfinEpisodeId: null },
+              });
+          }
           const retained = new Set(
             oldFiles
               .filter((file) =>

@@ -9,7 +9,7 @@ jest.mock('umi', () => ({
 jest.mock('@/components/TaskDetailsDialog', () => ({}));
 import ReactDOM from 'react-dom';
 import { act, Simulate } from 'react-dom/test-utils';
-import { CardSeasonFieldsFragment } from '@/generated/types';
+import { AnimeType, CardSeasonFieldsFragment } from '@/generated/types';
 import SeasonCard from './SeasonCard';
 
 let container: HTMLDivElement;
@@ -25,6 +25,7 @@ afterEach(() => {
 });
 const season = (count = 12): CardSeasonFieldsFragment => ({
   id: 8,
+  animeType: AnimeType.Tv,
   title: '测试季度',
   isMonitoring: false,
   poster: null,

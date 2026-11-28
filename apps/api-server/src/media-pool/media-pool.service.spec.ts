@@ -204,6 +204,83 @@ const url = process.env.LANI_LIFECYCLE_TEST_DATABASE_URL;
       expect(await identity(asset.poolPath)).toBeDefined();
     expect(await db.episodeVersion.count({ where: { episodeId } })).toBe(2);
   });
+  it('剧场版正片与 SP 共享当前版本，替换后撤下原播放和字幕', async () => {
+    const movie = await db.season.create({
+      data: {
+        title: root,
+        animeType: 'MOVIE',
+        directory: '电影',
+        tags: [],
+        aliases: [],
+        jellyfinFolderId: folderId,
+      },
+    });
+    try {
+      expect([movie.notifyMissing, movie.notifyPublish]).toEqual([
+        false,
+        false,
+      ]);
+      const main = await db.episode.create({
+        data: { seasonId: movie.id, episodeType: 'MOVIE' },
+      });
+      const sp = await db.episode.create({
+        data: { seasonId: movie.id, episodeType: 'SP' },
+      });
+      const first = await pool.register({
+        ...(await input('movie-first')),
+        episodeId: main.id,
+      });
+      await pool.publish(first, context());
+      await db.episode.update({
+        where: { id: main.id },
+        data: { jellyfinEpisodeId: 'movie' },
+      });
+      const second = await pool.register({
+        ...(await input('movie-sp', 'mp4', false)),
+        episodeId: sp.id,
+      });
+      expect(
+        (await db.season.findUnique({ where: { id: movie.id } }))
+          ?.publishedMovieVersionId,
+      ).toBe(first);
+      await pool.publish(second, context());
+      const state = await db.$queryRaw<
+        Array<{ replaced: boolean; playable: string | null }>
+      >`
+        SELECT episodes_is_replaced(e) AS replaced, jellyfin_episode_id AS playable
+        FROM episodes e WHERE season_id = ${movie.id} ORDER BY id`;
+      expect(state).toEqual([
+        { replaced: true, playable: null },
+        { replaced: false, playable: null },
+      ]);
+      expect(
+        (await db.episode.findUnique({ where: { id: main.id } }))
+          ?.currentVersionId,
+      ).toBe(first);
+      expect(
+        (await db.season.findUnique({ where: { id: movie.id } }))
+          ?.publishedMovieVersionId,
+      ).toBe(second);
+      expect(
+        await identity(path.join(root, '电影', 'Episode.ass')),
+      ).toBeUndefined();
+      await expect(
+        db.season.update({
+          where: { id: movie.id },
+          data: { animeType: 'TV' },
+        }),
+      ).rejects.toThrow();
+    } finally {
+      await db.episode.updateMany({
+        where: { seasonId: movie.id },
+        data: { currentVersionId: null },
+      });
+      await db.episodeVersion.deleteMany({
+        where: { episode: { seasonId: movie.id } },
+      });
+      await db.season.delete({ where: { id: movie.id } });
+    }
+  });
   it('准备失败及取消不改变当前版本和旧媒体', async () => {
     const first = await input('first');
     const a = await pool.register(first);
