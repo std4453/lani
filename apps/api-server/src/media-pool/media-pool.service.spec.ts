@@ -232,8 +232,19 @@ const url = process.env.LANI_LIFECYCLE_TEST_DATABASE_URL;
           ...(await input('movie-first')),
           episodeId: main.id,
         };
+        const second = await pool.register({
+          ...(await input('movie-sp', 'mp4', false)),
+          episodeId: sp.id,
+        });
         let first: number;
         if (mode === 'backfill') {
+          await db.episode.update({
+            where: { id: main.id },
+            data: { jellyfinEpisodeId: 'legacy-movie' },
+          });
+          await expect(pool.publish(second, context())).rejects.toThrow(
+            '请先完成历史媒体回填',
+          );
           const directory = path.join(root, '电影');
           await fs.mkdir(directory);
           for (const file of firstInput.files) {
@@ -249,10 +260,6 @@ const url = process.env.LANI_LIFECYCLE_TEST_DATABASE_URL;
         await db.episode.update({
           where: { id: main.id },
           data: { jellyfinEpisodeId: 'movie' },
-        });
-        const second = await pool.register({
-          ...(await input('movie-sp', 'mp4', false)),
-          episodeId: sp.id,
         });
         expect(
           (await db.season.findUnique({ where: { id: movie.id } }))

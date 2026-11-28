@@ -351,6 +351,7 @@ test('直接恢复卡片模式使用每页 30 条，包含旧列表页大小的�
   act(() => {
     ReactDOM.unmountComponentAtNode(container);
   });
+  mockCardOptions.mockClear();
   mockSavedView = 'cards';
   mockHistory.location.search = '?p=2&s=10';
   act(() => {

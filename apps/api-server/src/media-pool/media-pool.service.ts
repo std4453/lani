@@ -319,8 +319,18 @@ export class MediaPool {
           ? await this.version(publishedId)
           : null;
       if (
-        episode.currentVersionId === null &&
-        episode.jellyfinEpisodeId !== null
+        (episode.currentVersionId === null &&
+          episode.jellyfinEpisodeId !== null) ||
+        (movie &&
+          publishedId === null &&
+          (await this.db.episode.findFirst({
+            where: {
+              seasonId: episode.seasonId,
+              currentVersionId: null,
+              jellyfinEpisodeId: { not: null },
+            },
+            select: { id: true },
+          })))
       )
         throw new Error('已有媒体尚未登记，请先完成历史媒体回填');
       const oldFiles = old?.files ?? [];
