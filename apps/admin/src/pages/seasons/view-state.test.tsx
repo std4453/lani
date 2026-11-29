@@ -5,6 +5,8 @@ jest.mock('@/components/MainTable/index.module.less', () => ({}));
 let mockTable: ProTableProps<any, any>;
 let mockMobile = false;
 const mockCardRefresh = jest.fn();
+const mockCardOptions = jest.fn();
+let mockSavedView = 'list';
 let mockCardQuery = {
   loading: false,
   error: undefined as Error | undefined,
@@ -19,7 +21,7 @@ const mockHistory = {
   push: jest.fn(),
 };
 jest.mock('umi', () => ({ useHistory: () => mockHistory, Link: 'a' }));
-jest.mock('store2', () => ({ get: () => 'list', set: jest.fn() }));
+jest.mock('store2', () => ({ get: () => mockSavedView, set: jest.fn() }));
 jest.mock('@/store/hooks', () => ({ useAppSelector: () => false }));
 jest.mock('@/utils/useMobile', () => ({
   __esModule: true,
@@ -47,7 +49,10 @@ jest.mock('@/utils/useEpisodeStatusPolling', () => ({
 jest.mock('@apollo/client', () => ({
   ...jest.requireActual('@apollo/client'),
   useApolloClient: () => ({ query: mockQuery }),
-  useQuery: () => ({ ...mockCardQuery, refetch: jest.fn() }),
+  useQuery: (_: unknown, options: unknown) => {
+    mockCardOptions(options);
+    return { ...mockCardQuery, refetch: jest.fn() };
+  },
 }));
 jest.mock('@/components/MainTable', () => ({
   __esModule: true,
@@ -70,6 +75,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   mockMobile = false;
+  mockSavedView = 'list';
   mockCardRefresh.mockReset().mockResolvedValue(undefined);
   mockHistory.location.search =
     '?p=2&s=30&q=测试&f_isMonitoring=true&c_folder=9';
@@ -113,26 +119,42 @@ const pagination = () =>
 const url = () =>
   qs.parse(mockHistory.replace.mock.calls.slice(-1)[0]?.[0].search);
 
-test('shares pagination and search in both directions and never restores filters', async () => {
+test('shares pagination and search in both directions and retains filters', async () => {
   expect(pagination().current).toBe(2);
   toggle();
   expect(container.querySelector('input')?.value).toBe('测试');
   expect(
     container.querySelector('.ant-pagination-item-active')?.textContent,
   ).toBe('2');
-  expect(url()).toEqual({ p: '2', s: '30', q: '测试' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '2',
+    s: '30',
+    q: '测试',
+  });
   act(() => Simulate.click(container.querySelector('.ant-pagination-item-3')!));
   expect(url().p).toBe('3');
   toggle();
   expect(pagination().current).toBe(3);
   expect(tableSearch().value).toBe('测试');
   expect(
-    mockTable.columns?.every((column) => !column.filteredValue?.length),
+    mockTable.columns?.some((column) => column.filteredValue?.includes('true')),
   ).toBe(true);
   await act(async () => {
-    await mockTable.request!({ current: 3, pageSize: 30 }, {}, {});
+    await mockTable.request!(
+      { current: 3, pageSize: 30 },
+      {},
+      { isMonitoring: ['true'] },
+    );
   });
-  expect(url()).toEqual({ p: '3', s: '30', q: '测试' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '3',
+    s: '30',
+    q: '测试',
+  });
   toggle();
   expect(
     container.querySelector('.ant-pagination-item-active')?.textContent,
@@ -146,7 +168,13 @@ test('keeps a pending card search when switching and cancels its debounce', () =
   toggle();
   expect(tableSearch().value).toBe('新的标题');
   expect(pagination().current).toBe(1);
-  expect(url()).toEqual({ p: '1', s: '30', q: '新的标题' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '1',
+    s: '30',
+    q: '新的标题',
+  });
   const count = mockHistory.replace.mock.calls.length;
   act(() => {
     jest.advanceTimersByTime(500);
@@ -166,16 +194,27 @@ test('debounced card searches reset pagination and clearing search removes q', (
   act(() => {
     jest.advanceTimersByTime(300);
   });
-  expect(url()).toEqual({ p: '1', s: '30', q: '新标题' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '1',
+    s: '30',
+    q: '新标题',
+  });
   search('');
   act(() => {
     jest.advanceTimersByTime(300);
   });
-  expect(url()).toEqual({ p: '1', s: '30' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '1',
+    s: '30',
+  });
 });
 
 test.each([false, true])(
-  'late list request cannot refill filters after switching (failure=%s)',
+  'late list request preserves filters after switching (failure=%s)',
   async (failure) => {
     let finish!: () => void;
     mockQuery.mockImplementationOnce(
@@ -202,10 +241,18 @@ test.each([false, true])(
       finish();
       await pending.catch(() => undefined);
     });
-    expect(url()).toEqual({ p: '2', s: '30', q: '测试' });
+    expect(url()).toEqual({
+      c_folder: '9',
+      f_isMonitoring: 'true',
+      p: '2',
+      s: '30',
+      q: '测试',
+    });
     toggle();
     expect(
-      mockTable.columns?.every((column) => !column.filteredValue?.length),
+      mockTable.columns?.some((column) =>
+        column.filteredValue?.includes('true'),
+      ),
     ).toBe(true);
   },
 );
@@ -255,7 +302,13 @@ test('keeps the page when only the surrounding search whitespace changes', () =>
     tableSearch().onChange({ target: { value: '  测试  ' } });
   });
   toggle();
-  expect(url()).toEqual({ p: '2', s: '30', q: '测试' });
+  expect(url()).toEqual({
+    c_folder: '9',
+    f_isMonitoring: 'true',
+    p: '2',
+    s: '30',
+    q: '测试',
+  });
   expect(container.querySelector('input')?.value).toBe('  测试  ');
   toggle();
   expect(pagination().current).toBe(2);
@@ -267,7 +320,7 @@ test('reports card loading failures with a toast instead of a persistent alert',
   jest.mocked(handleError).mockClear();
   mockCardQuery.error = error;
   toggle();
-  expect(handleError).toHaveBeenCalledWith(error, '季度列表获取失败');
+  expect(handleError).toHaveBeenCalledWith(error, '动画列表获取失败');
   expect(container.querySelector('.ant-alert')).toBeNull();
   expect(container.textContent).not.toContain('暂无季度');
 });
@@ -293,3 +346,41 @@ test.each([false, true])(
     }
   },
 );
+
+test('直接恢复卡片模式使用每页 30 条，包含旧列表页大小的链接也能翻页', () => {
+  act(() => {
+    ReactDOM.unmountComponentAtNode(container);
+  });
+  mockCardOptions.mockClear();
+  mockSavedView = 'cards';
+  mockHistory.location.search = '?p=2&s=10';
+  act(() => {
+    ReactDOM.render(<MetadataPage />, container);
+  });
+  expect(mockCardOptions).toHaveBeenCalledWith(
+    expect.objectContaining({
+      variables: expect.objectContaining({ first: 30, offset: 30 }),
+    }),
+  );
+});
+
+test('从旧媒体库链接进入时，列表和卡片共用整数 ID 筛选', async () => {
+  act(() => {
+    ReactDOM.unmountComponentAtNode(container);
+  });
+  mockHistory.location.search = '?f_folder=9';
+  act(() => {
+    ReactDOM.render(<MetadataPage />, container);
+  });
+  await act(async () => {
+    await mockTable.request!({ current: 1, pageSize: 30 }, {}, {});
+  });
+  expect(
+    mockQuery.mock.calls.at(-1)?.[0].variables.filter.jellyfinFolderId.in,
+  ).toEqual([9]);
+  expect(url().f_folder).toBe('9');
+  toggle();
+  expect(
+    mockCardOptions.mock.calls.at(-1)?.[0].variables.filter.jellyfinFolderId.in,
+  ).toEqual([9]);
+});

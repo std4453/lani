@@ -204,6 +204,97 @@ const url = process.env.LANI_LIFECYCLE_TEST_DATABASE_URL;
       expect(await identity(asset.poolPath)).toBeDefined();
     expect(await db.episodeVersion.count({ where: { episodeId } })).toBe(2);
   });
+  it.each(['publish', 'backfill'])(
+    '剧场版正片经 %s 登记后与 SP 共享发布位置',
+    async (mode) => {
+      const movie = await db.season.create({
+        data: {
+          title: root,
+          seasonType: 'MOVIE',
+          directory: '电影',
+          tags: [],
+          aliases: [],
+          jellyfinFolderId: folderId,
+        },
+      });
+      try {
+        const main = await db.episode.create({
+          data: { seasonId: movie.id, episodeType: 'MOVIE' },
+        });
+        const sp = await db.episode.create({
+          data: { seasonId: movie.id, episodeType: 'SP' },
+        });
+        const firstInput = {
+          ...(await input('movie-first')),
+          episodeId: main.id,
+        };
+        const second = await pool.register({
+          ...(await input('movie-sp', 'mp4', false)),
+          episodeId: sp.id,
+        });
+        let first: number;
+        if (mode === 'backfill') {
+          await db.episode.update({
+            where: { id: main.id },
+            data: { jellyfinEpisodeId: 'legacy-movie' },
+          });
+          await expect(pool.publish(second, context())).rejects.toThrow(
+            '请先完成历史媒体回填',
+          );
+          const directory = path.join(root, '电影');
+          await fs.mkdir(directory);
+          for (const file of firstInput.files) {
+            const target = path.join(directory, file.target);
+            await fs.link(file.source!, target);
+            file.source = target;
+          }
+          first = await pool.adopt(firstInput);
+        } else {
+          first = await pool.register(firstInput);
+          await pool.publish(first, context());
+        }
+        await db.episode.update({
+          where: { id: main.id },
+          data: { jellyfinEpisodeId: 'movie' },
+        });
+        expect(
+          (await db.season.findUnique({ where: { id: movie.id } }))
+            ?.currentMovieVersionId,
+        ).toBe(first);
+        await pool.publish(second, context());
+        expect(
+          await db.episode.findMany({
+            where: { seasonId: movie.id },
+            orderBy: { id: 'asc' },
+            select: { currentVersionId: true, jellyfinEpisodeId: true },
+          }),
+        ).toEqual([
+          { currentVersionId: first, jellyfinEpisodeId: null },
+          { currentVersionId: second, jellyfinEpisodeId: null },
+        ]);
+        expect(
+          (await db.episode.findUnique({ where: { id: main.id } }))
+            ?.currentVersionId,
+        ).toBe(first);
+        expect(
+          (await db.season.findUnique({ where: { id: movie.id } }))
+            ?.currentMovieVersionId,
+        ).toBe(second);
+        expect(
+          await identity(path.join(root, '电影', 'Episode.ass')),
+        ).toBeUndefined();
+      } finally {
+        await db.episode.updateMany({
+          where: { seasonId: movie.id },
+          data: { currentVersionId: null },
+        });
+        await db.episodeVersion.deleteMany({
+          where: { episode: { seasonId: movie.id } },
+        });
+        await db.season.delete({ where: { id: movie.id } });
+      }
+    },
+  );
   it('准备失败及取消不改变当前版本和旧媒体', async () => {
     const first = await input('first');
     const a = await pool.register(first);

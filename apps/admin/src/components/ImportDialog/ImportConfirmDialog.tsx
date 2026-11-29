@@ -1,4 +1,5 @@
 import Highlight from '@/components/Highlight';
+import TaggedSelectOption from '@/components/TaggedSelectOption';
 import { formatNumbering } from '@/utils/episode';
 import { GetImportSeasonQuery } from '@/generated/types';
 import {
@@ -10,7 +11,7 @@ import {
   DeleteOutlined,
   InfoCircleOutlined,
 } from '@ant-design/icons';
-import { Button, Modal, Select, Tooltip } from 'antd';
+import { Button, message, Modal, Select, Tooltip } from 'antd';
 import NumberStepGroup from '@/components/NumberStepGroup';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -38,9 +39,11 @@ export default function ImportConfirmDialog({
   onCancel,
   onClose,
   download = false,
+  movie = false,
   onSubmit,
 }: {
   visible: boolean;
+  movie?: boolean;
   title: string;
   episodes: ImportEpisode[];
   importPaths: string[];
@@ -127,14 +130,11 @@ export default function ImportConfirmDialog({
   const options = episodes.map((episode) => ({
     value: episode.id,
     label: (
-      <span className={styles.option}>
-        <span>
-          #{formatNumbering(episode.numbering)} - {episode.title}
-        </span>
-        <span>
-          <DownloadStatusTag status={calcEpisodeStatus(episode).status} />
-        </span>
-      </span>
+      <TaggedSelectOption
+        tag={<DownloadStatusTag {...calcEpisodeStatus(episode)} />}
+      >
+        #{formatNumbering(episode.numbering)} - {episode.title}
+      </TaggedSelectOption>
     ),
   }));
   const changeOffset = (value: number) => {
@@ -165,6 +165,10 @@ export default function ImportConfirmDialog({
   };
   const submit = async () => {
     if (submitting) return;
+    if (movie && paths.length > 1) {
+      void message.warning('剧场版每次只能下载一个视频，请删除多余视频');
+      return;
+    }
     setAttempted(true);
     if (!valid) return;
     setSubmitting(true);

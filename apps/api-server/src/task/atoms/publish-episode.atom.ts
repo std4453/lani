@@ -23,7 +23,8 @@ export class PublishEpisodeAtom extends BatchableEpisodeAtom {
     const published = await completeEpisodePublication(
       id,
       context,
-      (transaction) => this.publishEpisode(transaction),
+      (transaction, movieSeasonId) =>
+        this.publishEpisode(transaction, movieSeasonId),
     );
     if (published === 'published' && input.type === 'DOWNLOAD') {
       const episodeId = input.episodeId!;
@@ -45,7 +46,10 @@ export class PublishEpisodeAtom extends BatchableEpisodeAtom {
     return {};
   }
 
-  private async publishEpisode({ tx, input }: AtomTransaction) {
+  private async publishEpisode(
+    { tx, input }: AtomTransaction,
+    movieSeasonId?: number,
+  ) {
     if (!input.jellyfinEpisodeId)
       throw new Error('未获取到剧集对应的 Jellyfin ID');
     const episodeId = input.episodeId!;
@@ -59,5 +63,10 @@ export class PublishEpisodeAtom extends BatchableEpisodeAtom {
       if (episode.jellyfinEpisodeId !== input.jellyfinEpisodeId)
         throw new Error('剧集已关联其他 Jellyfin 条目，无法继续发布');
     }
+    if (movieSeasonId)
+      await tx.season.update({
+        where: { id: movieSeasonId },
+        data: { jellyfinId: input.jellyfinEpisodeId },
+      });
   }
 }

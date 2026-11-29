@@ -43,7 +43,7 @@ function setup() {
       findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
-    $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation((run) => run(prisma));
@@ -226,7 +226,7 @@ it('waits for the renamed episode path before completing the series association'
       data: { jellyfinEpisodeId: 'new-episode' },
     }),
   );
-  expect(prisma.$queryRaw).toHaveBeenCalled();
+  expect(prisma.$executeRaw).toHaveBeenCalled();
   expect(prisma.season.updateMany).toHaveBeenCalledWith(
     expect.objectContaining({
       where: expect.objectContaining({
@@ -262,5 +262,42 @@ it('does not complete a stale association when publication or another rename cha
   prisma.season.updateMany.mockResolvedValueOnce({ count: 0 });
   await expect(service.syncJellyfinSeriesId(season, series)).rejects.toThrow(
     '季度目录已变化',
+  );
+});
+
+it('只按当前电影版本的视频路径补齐作品与剧集的播放 ID', async () => {
+  const { service, prisma } = setup();
+  const movie = { ...season, seasonType: 'MOVIE', currentMovieVersionId: 6 };
+  Object.assign(prisma, {
+    episodeVersionFile: {
+      findFirst: jest.fn().mockResolvedValue({
+        asset: { jellyfinPath: '/local/new/movie.mkv' },
+        version: { episodeId: 7 },
+      }),
+    },
+  });
+  const old = { Id: 'old', Path: '/media/old/movie.mkv' };
+  expect(await service.syncJellyfinSeriesId(movie, [old])).toBe(false);
+  expect(prisma.$transaction).not.toHaveBeenCalled();
+  expect(
+    await service.syncJellyfinSeriesId(movie, [
+      old,
+      { Id: 'new', Path: '/media/new/movie.mkv' },
+    ]),
+  ).toBe(true);
+  expect(prisma.episode.updateMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({ id: 7, currentVersionId: 6 }),
+      data: { jellyfinEpisodeId: 'new' },
+    }),
+  );
+  expect(prisma.season.updateMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({
+        id: movie.id,
+        currentMovieVersionId: 6,
+      }),
+      data: { jellyfinId: 'new' },
+    }),
   );
 });

@@ -49,7 +49,7 @@ export default defineConfig({
           path: '/seasons',
           exact: true,
           component: '@/pages/seasons',
-          name: '季度列表',
+          name: '动画列表',
           wrappers: ['@/wrappers/auth'],
         },
         {

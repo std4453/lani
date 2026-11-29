@@ -1,4 +1,5 @@
 import {
+  SeasonType,
   CreateSeasonDocument,
   MetadataSource,
   SearchBangumiQuery,
@@ -145,10 +146,19 @@ export default function AddFromBangumiDialog({
                 }
                 try {
                   setSubmitting(true);
+                  const seasonType =
+                    selected.platform === '剧场版'
+                      ? SeasonType.Movie
+                      : SeasonType.Tv;
                   const { data } = await client.mutate({
                     mutation: CreateSeasonDocument,
                     variables: {
                       season: {
+                        seasonType,
+                        ...(seasonType === SeasonType.Movie && {
+                          notifyMissing: false,
+                          notifyPublish: false,
+                        }),
                         title: selected.name,
                         bangumiId: selected.id,
                         infoSource: MetadataSource.BgmCn,

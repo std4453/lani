@@ -52,8 +52,20 @@ export default function SeasonCard({
             data-monitoring={season.isMonitoring}
           >
             <Badge
-              status={season.isMonitoring ? 'success' : 'default'}
-              text={season.isMonitoring ? '追番中' : '未追番'}
+              status={
+                season.seasonType === 'MOVIE'
+                  ? 'warning'
+                  : season.isMonitoring
+                  ? 'success'
+                  : 'default'
+              }
+              text={
+                season.seasonType === 'MOVIE'
+                  ? '剧场版'
+                  : season.isMonitoring
+                  ? '追番中'
+                  : '未追番'
+              }
             />
           </span>
         </Link>

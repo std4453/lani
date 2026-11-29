@@ -59,11 +59,14 @@ export class ImportFileAtom extends BatchableEpisodeAtom {
     );
     const targetPath = path.join(
       resolveSeasonPath(seasonRoot, getSeasonDirectory(episode.season)),
-      // 不加这个 jellyfin识别就会很成问题，还是加上
-      `Season ${mediaSeason}`,
-      `Episode - S${String(mediaSeason).padStart(2, '0')}E${index
-        .toString()
-        .padStart(2, '0')}${path.extname(importPath)}`,
+      episode.season.seasonType === 'MOVIE'
+        ? 'movie' + path.extname(importPath)
+        : path.join(
+            `Season ${mediaSeason}`,
+            `Episode - S${String(mediaSeason).padStart(2, '0')}E${index
+              .toString()
+              .padStart(2, '0')}${path.extname(importPath)}`,
+          ),
     );
     if (context.checkpoint.file && !context.checkpoint.mediaVersionId)
       throw new Error('旧任务缺少媒体版本关联，请重新创建任务');

@@ -36,6 +36,7 @@ type RawEpisode = NonNullable<
 >;
 
 export interface EpisodeStatusFields {
+  jellyfinEpisodeId?: string | null;
   taskStatus: EpisodeStatus;
   taskLabel?: string;
   taskId?: number;
@@ -61,6 +62,7 @@ type DownloadSource = ExtractNode<
 >;
 
 export interface FormValues {
+  seasonType: Season['seasonType'];
   isMonitoring: boolean;
   jellyfinFolderDesc: string;
   tags: string[];
@@ -98,6 +100,7 @@ export interface FormValues {
 }
 
 export function queryToFormValues({
+  seasonType,
   isMonitoring,
   jellyfinFolder,
   tags,
@@ -131,6 +134,7 @@ export function queryToFormValues({
   integrationsLaniaSync,
 }: Season): FormValues {
   return {
+    seasonType,
     isMonitoring,
     jellyfinFolderDesc: jellyfinFolder
       ? `${jellyfinFolder.name} (${jellyfinFolder.location})`
@@ -434,12 +438,6 @@ export function useSeasonPage(id: number) {
           variables: {
             id,
             patch: {
-              smartDownloadEnabled,
-              smartDownloadSubtitle,
-              smartDownloadPreferBaha,
-              smartDownloadWindowHours,
-              smartDownloadTimeoutMinutes,
-              isMonitoring,
               // jellyfinId,
               title,
               tvdbId,
@@ -454,10 +452,16 @@ export function useSeasonPage(id: number) {
               // description,
               infoSource,
               episodesSource,
+              episodesAutoSync,
+              smartDownloadEnabled,
+              smartDownloadSubtitle,
+              smartDownloadPreferBaha,
+              smartDownloadWindowHours,
+              smartDownloadTimeoutMinutes,
+              isMonitoring,
               needDownloadCc,
               notifyMissing,
               notifyPublish,
-              episodesAutoSync,
               downloadOffsetHours:
                 (downloadOffsetType === 'advance' ? 1 : -1) *
                 (downloadOffsetDays * 24 + downloadOffsetHours),
@@ -479,6 +483,7 @@ export function useSeasonPage(id: number) {
   const values = useMemo(
     () => ({
       id,
+      seasonType: initialValues?.seasonType,
       episodes,
       reloadConfig,
       reloadEpisodes,
@@ -494,6 +499,7 @@ export function useSeasonPage(id: number) {
       updateTouched,
     }),
     [
+      initialValues?.seasonType,
       id,
       episodes,
       reloadConfig,

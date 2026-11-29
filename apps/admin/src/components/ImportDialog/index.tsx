@@ -95,6 +95,7 @@ function ImportMultipleDialog({
   input,
 }: DialogProps<{
   seasonId: number;
+  movie?: boolean;
   episodes: Episode[];
   onResolve?: () => void | Promise<void>;
 }>) {
@@ -170,6 +171,7 @@ function ImportMultipleDialog({
         />
       </Modal>
       <ImportConfirmDialog
+        movie={input?.movie}
         visible={visible && confirming}
         title={snapshot?.title ?? ''}
         episodes={snapshot?.episodes ?? []}

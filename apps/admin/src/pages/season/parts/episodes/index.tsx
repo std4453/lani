@@ -44,11 +44,10 @@ import {
   Typography,
 } from 'antd';
 import dayjs from 'dayjs';
-import { createContext, useContext, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import Section from '../../components/section';
 import {
   Episode,
-  EpisodeStatusFields,
   formItemProps,
   FormValues,
   useSeasonPageContext,
@@ -58,10 +57,6 @@ import styles from './index.module.less';
 const fixedColumnWidths = { index: 80, status: 120, jellyfin: 96 };
 const minTableWidth = 900;
 
-const EpisodesStatusContext = createContext<
-  Record<number, EpisodeStatusFields> | undefined
->(undefined);
-
 export function EpisodeStatusTag({
   episode,
   openEpisodeDetails,
@@ -69,16 +64,13 @@ export function EpisodeStatusTag({
   episode: Episode;
   openEpisodeDetails: ReturnType<typeof useEpisodeDetailsDialog>[2];
 }) {
-  const episodesStatus = useContext(EpisodesStatusContext);
-  const mergedEpisode = { ...episode, ...episodesStatus?.[episode.id] };
-
   return (
     <div>
       <DownloadStatusTag
-        status={mergedEpisode.taskStatus}
-        label={mergedEpisode.taskLabel}
-        taskId={mergedEpisode.taskId}
-        taskType={mergedEpisode.taskType}
+        status={episode.taskStatus}
+        label={episode.taskLabel}
+        taskId={episode.taskId}
+        taskType={episode.taskType}
         openTaskDetails={({ taskId }) =>
           openEpisodeDetails({ episodeId: episode.id, taskId })
         }
@@ -366,32 +358,44 @@ export function useEpisodeStatus(episodes: Episode[]) {
       episodeIds,
     },
   });
+  const polledEpisodes = useMemo(
+    () => extractNode(data?.allEpisodes),
+    [data?.allEpisodes],
+  );
   const { refetch } = useEpisodeStatusPolling({
-    episodes: extractNode(data?.allEpisodes) ?? episodes,
+    episodes: polledEpisodes ?? episodes,
     refresh,
     loading,
     enabled: !!episodeIds.length,
   });
-  const result = useMemo(() => {
-    const episodesStatus = extractNode(data?.allEpisodes);
-    if (!episodesStatus) {
-      return undefined;
-    }
-    const episodesStatusMap: Record<number, EpisodeStatusFields> = {};
-    for (const item of episodesStatus) {
-      const { status, label, taskId, taskType } = calcEpisodeStatus(item);
-      episodesStatusMap[item.id] = {
+  const rows = useMemo(() => {
+    if (!polledEpisodes?.length) return episodes;
+    const byId = new Map(polledEpisodes.map((item) => [item.id, item]));
+    return episodes.map((episode) => {
+      const polled = byId.get(episode.id);
+      if (!polled) return episode;
+      const { status, label, taskId, taskType } = calcEpisodeStatus(polled);
+      if (
+        episode.jellyfinEpisodeId === polled.jellyfinEpisodeId &&
+        episode.taskStatus === status &&
+        episode.taskLabel === label &&
+        episode.taskId === taskId &&
+        episode.taskType === taskType
+      )
+        return episode;
+      return {
+        ...episode,
+        jellyfinEpisodeId: polled.jellyfinEpisodeId,
         taskStatus: status,
         taskLabel: label,
         taskId,
         taskType,
       };
-    }
-    return episodesStatusMap;
-  }, [data]);
+    });
+  }, [episodes, polledEpisodes]);
 
   return {
-    episodesStatus: result,
+    rows,
     refetchEpisodesStatus: refetch,
   };
 }
@@ -400,11 +404,13 @@ export default function Episodes() {
   const {
     id,
     episodes,
+    seasonType,
     formRef,
     syncEpisodes,
     episodesLastSync,
     reloadEpisodes,
   } = useSeasonPageContext();
+  const movie = seasonType === 'MOVIE';
 
   const [downloadMagnetDialog, , openDownloadMagnet] =
     useManualDownloadMagnetDialog();
@@ -418,7 +424,7 @@ export default function Episodes() {
     useImportSingleDialog();
   const [importMultipleDialog, , openImportMultipleDialog] =
     useImportMultipleDialog();
-  const { episodesStatus, refetchEpisodesStatus } = useEpisodeStatus(episodes);
+  const { rows, refetchEpisodesStatus } = useEpisodeStatus(episodes);
 
   const tableRef = useRef<HTMLDivElement>(null);
   const tableSize = useSize(tableRef);
@@ -556,6 +562,7 @@ export default function Episodes() {
             ghost
             onClick={() => {
               void openImportMultipleDialog({
+                movie,
                 seasonId: id,
                 episodes,
                 async onResolve() {
@@ -565,11 +572,12 @@ export default function Episodes() {
               });
             }}
           >
-            批量导入…
+            {movie ? '从文件导入…' : '批量导入…'}
           </Button>
           <Button
             onClick={() => {
               void openBatchDownload({
+                movie,
                 seasonId: id,
                 title: formRef.current?.getFieldValue('title') ?? '',
                 async onResolve() {
@@ -579,26 +587,24 @@ export default function Episodes() {
               });
             }}
           >
-            整季下载
+            {movie ? '选择种子下载' : '整季下载'}
           </Button>
         </div>
       </Form.Item>
-      <EpisodesStatusContext.Provider value={episodesStatus}>
-        <div ref={tableRef} className={styles.table}>
-          <ProTable<Episode>
-            columns={columns}
-            dataSource={episodes}
-            rowKey="id"
-            pagination={false}
-            toolBarRender={false}
-            search={false}
-            defaultSize="middle"
-            tableLayout="fixed"
-            scroll={{ x: minTableWidth }}
-            actionRef={ref}
-          />
-        </div>
-      </EpisodesStatusContext.Provider>
+      <div ref={tableRef} className={styles.table}>
+        <ProTable<Episode>
+          columns={columns}
+          dataSource={rows}
+          rowKey="id"
+          pagination={false}
+          toolBarRender={false}
+          search={false}
+          defaultSize="middle"
+          tableLayout="fixed"
+          scroll={{ x: minTableWidth }}
+          actionRef={ref}
+        />
+      </div>
       {downloadMagnetDialog}
       {episodeDetailsDiglog}
       {taskDetailsDialog}

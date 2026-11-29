@@ -1,5 +1,5 @@
 import PageTitle from '@/components/PageTitle';
-import { EpisodeType } from '@/generated/types';
+import { SeasonType, EpisodeType } from '@/generated/types';
 import { useTaskDetailsDialog } from '@/components/TaskDetailsDialog';
 import { TableTitle } from '@/components/Layout';
 import MainTable from '@/components/MainTable';
@@ -49,22 +49,38 @@ import {
 } from '@ant-design/icons';
 import { ActionType } from '@ant-design/pro-table';
 import { ApolloClient, useApolloClient, useQuery } from '@apollo/client';
-import { Button, message, Popconfirm, Space, Tooltip, Typography } from 'antd';
+import {
+  Badge,
+  Button,
+  message,
+  Popconfirm,
+  Space,
+  Tooltip,
+  Typography,
+} from 'antd';
 import { ColumnFilterItem } from 'antd/lib/table/interface';
 import clsx from 'clsx';
 import dayjs from 'dayjs';
-import { createContext, useContext, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useHistory } from 'umi';
 import styles from './index.module.less';
 import TestRoutingTitle from './TestRoutingTitle';
 import SeasonCards from './SeasonCards';
+import { CARD_PAGE_SIZE } from './card-layout';
 import store from 'store2';
 import qs from 'qs';
 
 type RowType = ExtractNode<ListSeasonsQuery['allSeasons']>;
 
 const SeasonsStatusContext = createContext<
-  Record<number, EpisodeStatusFieldsFragment> | undefined
+  Record<number, EpisodeStatusFieldsFragment | undefined> | undefined
 >(undefined);
 
 function LinkIcon({
@@ -139,7 +155,10 @@ function SeasonStatusTag({
 }) {
   const seasonsStatus = useContext(SeasonsStatusContext);
   const episodeStatus = useMemo(() => {
-    const mergedEpisode = seasonsStatus?.[season.id] ?? season.latestEpisode;
+    const mergedEpisode =
+      seasonsStatus && season.id in seasonsStatus
+        ? seasonsStatus[season.id]
+        : season.latestEpisodes.nodes[0];
     if (!mergedEpisode) {
       return undefined;
     }
@@ -183,21 +202,6 @@ function useColumns({
           : '未设定',
         value: yearAndSemester,
       })),
-    [optionsData],
-  );
-  const foldersOptions = useMemo(
-    (): ColumnFilterItem[] =>
-      (extractNode(optionsData?.allJellyfinFolders) ?? []).map((folder) => ({
-        value: folder.id,
-        text: folder.name,
-      })),
-    [optionsData],
-  );
-  const hasHiddenFolder = useMemo(
-    () =>
-      (extractNode(optionsData?.allJellyfinFolders) ?? []).some(
-        (folder) => folder.isHidden,
-      ),
     [optionsData],
   );
   const client = useApolloClient();
@@ -295,28 +299,12 @@ function useColumns({
           },
         },
         {
-          title: '媒体库',
-          dataIndex: 'folder',
-          width: 140,
-          render: (_, r) => (
-            <ColoredCell
-              status={
-                r.isMonitoring && !r.jellyfinFolderByJellyfinFolderId?.name
-                  ? 'error'
-                  : 'default'
-              }
-            >
-              {r.jellyfinFolderByJellyfinFolderId?.name ?? '-'}
-            </ColoredCell>
-          ),
-          filters: foldersOptions,
-          tooltip: hasHiddenFolder
-            ? '部分媒体库默认隐藏，筛选后可见'
-            : undefined,
-          stateKey: {
-            filter: 'folder',
-            mapValue: (f) => Number(f),
-          },
+          title: '类型',
+          dataIndex: 'seasonType',
+          width: 108,
+          valueEnum: { TV: { text: 'TV' }, MOVIE: { text: '剧场版' } },
+          filters: true,
+          stateKey: { filter: 'seasonType' },
         },
         {
           title: '最新集',
@@ -469,21 +457,12 @@ function useColumns({
           fixed: 'right',
         },
       ],
-      [
-        mobile,
-        semesterOptions,
-        foldersOptions,
-        hasHiddenFolder,
-        openTaskDetails,
-        history,
-        client,
-      ],
+      [mobile, semesterOptions, openTaskDetails, history, client],
     ),
   );
 }
 
-async function querySeasons(
-  client: ApolloClient<object>,
+function seasonVariables(
   // search
   {
     pageSize = 10,
@@ -511,17 +490,20 @@ async function querySeasons(
     isMonitoring,
     yearAndSemester,
     folder,
+    seasonType,
     episodes: episodesFilter,
   }: {
     isMonitoring?: ('true' | 'false')[];
     yearAndSemester?: string[];
-    folder?: number[];
+    folder?: (string | number)[];
+    seasonType?: SeasonType[];
     episodes?: EpisodesFilter[];
   },
 ) {
   const now = new Date();
   const titleKeyword = keyword?.trim();
   const filter: SeasonFilter = {
+    ...(seasonType?.length ? { seasonType: { in: seasonType } } : {}),
     ...(titleKeyword
       ? {
           title: {
@@ -546,7 +528,7 @@ async function querySeasons(
     ...(folder
       ? {
           jellyfinFolderId: {
-            in: folder,
+            in: folder.map(Number).filter(Number.isInteger),
           },
         }
       : titleKeyword
@@ -573,7 +555,7 @@ async function querySeasons(
             },
             episodesBySeasonId: {
               some: {
-                episodeType: { equalTo: EpisodeType.Episode },
+                episodeType: { in: [EpisodeType.Episode, EpisodeType.Movie] },
                 jellyfinEpisodeId: {
                   isNull: true,
                 },
@@ -593,7 +575,7 @@ async function querySeasons(
             // 不存在存在已放送且未完成下载
             episodesBySeasonId: {
               none: {
-                episodeType: { equalTo: EpisodeType.Episode },
+                episodeType: { in: [EpisodeType.Episode, EpisodeType.Movie] },
                 jellyfinEpisodeId: {
                   isNull: true,
                 },
@@ -609,7 +591,7 @@ async function querySeasons(
             // 不存在已放送
             episodesBySeasonId: {
               none: {
-                episodeType: { equalTo: EpisodeType.Episode },
+                episodeType: { in: [EpisodeType.Episode, EpisodeType.Movie] },
                 airTime: {
                   lessThanOrEqualTo: now,
                 },
@@ -623,7 +605,11 @@ async function querySeasons(
             episodesBySeasonId: {
               every: {
                 or: [
-                  { episodeType: { notEqualTo: EpisodeType.Episode } },
+                  {
+                    episodeType: {
+                      notIn: [EpisodeType.Episode, EpisodeType.Movie],
+                    },
+                  },
                   { airTime: { lessThanOrEqualTo: now } },
                 ],
               },
@@ -659,17 +645,23 @@ async function querySeasons(
         : [SeasonsOrderBy.YearAndSemesterCanonicalDesc]
       : []),
   ];
+  return {
+    first: pageSize,
+    offset: pageSize * (current - 1),
+    orderBy: orderBy.length ? orderBy : [SeasonsOrderBy.IdDesc],
+    filter,
+    now,
+  };
+}
+
+async function querySeasons(
+  client: ApolloClient<object>,
+  ...args: Parameters<typeof seasonVariables>
+) {
   try {
     const { data } = await client.query({
       query: ListSeasonsDocument,
-      variables: {
-        first: pageSize,
-        offset: pageSize * (current - 1),
-        // 默认按照Id倒序，方便找到最新的季度
-        orderBy: orderBy.length > 0 ? orderBy : [SeasonsOrderBy.IdDesc],
-        ...(Object.keys(filter).length > 0 ? { filter } : undefined),
-        now,
-      },
+      variables: seasonVariables(...args),
     });
     const result = data.allSeasons;
     if (!result) {
@@ -683,7 +675,7 @@ async function querySeasons(
       total: result.totalCount,
     };
   } catch (error) {
-    handleError(error, '季度列表获取失败');
+    handleError(error, '动画列表获取失败');
     return {
       success: false,
     };
@@ -707,7 +699,9 @@ function useSeasonsStatus(seasonIds: number[]) {
   });
   useEpisodeStatusPolling({
     episodes: (extractNode(data?.allSeasons) ?? []).flatMap((season) =>
-      season.latestEpisode ? [season.latestEpisode] : [],
+      season.latestEpisodes.nodes.filter(
+        (e): e is EpisodeStatusFieldsFragment => !!e,
+      ),
     ),
     loading,
     refresh: () => {
@@ -717,12 +711,12 @@ function useSeasonsStatus(seasonIds: number[]) {
     enabled: !!seasonIds.length,
   });
   return useMemo(() => {
-    const seasonsStatusMap: Record<number, EpisodeStatusFieldsFragment> = {};
+    const seasonsStatusMap: Record<
+      number,
+      EpisodeStatusFieldsFragment | undefined
+    > = {};
     for (const season of extractNode(data?.allSeasons) ?? []) {
-      const episode = season.latestEpisode;
-      if (!episode) {
-        continue;
-      }
+      const episode = season.latestEpisodes.nodes[0] ?? undefined;
       seasonsStatusMap[season.id] = episode;
     }
     return seasonsStatusMap;
@@ -750,11 +744,8 @@ export default withAntdSearch(function MetadataPage() {
     const state = {
       ...stateRef.current,
       current,
-      pageSize: 30,
+      pageSize: CARD_PAGE_SIZE,
       keyword: keyword.trim(),
-      search: {},
-      filter: {},
-      custom: {},
     };
     stateRef.current = state;
     update({ current });
@@ -764,7 +755,12 @@ export default withAntdSearch(function MetadataPage() {
       hash: '',
       search: qs.stringify(
         encodeAntdSearch(
-          { current, pageSize: state.pageSize, keyword: state.keyword },
+          {
+            ...state.search,
+            current,
+            pageSize: state.pageSize,
+            keyword: state.keyword,
+          },
           state.sort,
           state.filter,
           state.custom,
@@ -787,29 +783,53 @@ export default withAntdSearch(function MetadataPage() {
     cardMode ? inactiveSeasonIds : seasonIds,
   );
   const modeLabel = cardMode ? '卡片模式' : '列表模式';
+  const view = stateRef.current;
+  const filterCount =
+    Object.values(view.filter).filter((v) => v?.length).length +
+    Object.values(view.sort).filter(Boolean).length;
+  const getCardVariables = useCallback(() => {
+    const { now, ...variables } = seasonVariables(
+      { ...view, pageSize: CARD_PAGE_SIZE },
+      view.sort,
+      view.filter,
+    );
+    return variables;
+  }, [view]);
   const modeButton = (
-    <Tooltip key="view-mode" title={modeLabel}>
-      <Button
-        type="text"
-        aria-label={modeLabel}
-        aria-pressed={cardMode}
-        icon={cardMode ? <AppstoreOutlined /> : <UnorderedListOutlined />}
-        onClick={() => {
-          const next = !cardMode;
-          syncViewSearch(
-            searchText.trim() === stateRef.current.keyword.trim()
-              ? stateRef.current.current ?? 1
-              : 1,
-            searchText,
-          );
-          setCardMode(next);
-          try {
-            store.set('lani:metadata-view', next ? 'cards' : 'list');
-          } catch {
-            /* 存储不可用时，仍允许在当前页面切换。 */
-          }
-        }}
-      />
+    <Tooltip
+      key="view-mode"
+      title={
+        cardMode && filterCount ? '筛选中，可切换到列表模式调整' : modeLabel
+      }
+    >
+      <Badge
+        count={cardMode ? filterCount : 0}
+        color="var(--lani-primary)"
+        offset={[-6, 6]}
+        size="small"
+      >
+        <Button
+          type="text"
+          aria-label={modeLabel}
+          aria-pressed={cardMode}
+          icon={cardMode ? <AppstoreOutlined /> : <UnorderedListOutlined />}
+          onClick={() => {
+            const next = !cardMode;
+            syncViewSearch(
+              searchText.trim() === stateRef.current.keyword.trim()
+                ? stateRef.current.current ?? 1
+                : 1,
+              searchText,
+            );
+            setCardMode(next);
+            try {
+              store.set('lani:metadata-view', next ? 'cards' : 'list');
+            } catch {
+              /* 存储不可用时，仍允许在当前页面切换。 */
+            }
+          }}
+        />
+      </Badge>
     </Tooltip>
   );
 
@@ -828,7 +848,7 @@ export default withAntdSearch(function MetadataPage() {
       hasKeyword: true,
       keywordState: [searchText, setSearchText],
       pagination: {
-        pageSize: 30,
+        pageSize: CARD_PAGE_SIZE,
       },
     },
   );
@@ -866,23 +886,23 @@ export default withAntdSearch(function MetadataPage() {
   const title = (
     <TableTitle>
       {testRoutingEnabled ? (
-        <TestRoutingTitle>元数据</TestRoutingTitle>
+        <TestRoutingTitle>动画列表</TestRoutingTitle>
       ) : (
-        '元数据'
+        '动画列表'
       )}
     </TableTitle>
   );
 
   return (
     <SeasonsStatusContext.Provider value={seasonsStatus}>
-      <PageTitle title="元数据" />
+      <PageTitle title="动画列表" />
       {cardMode ? (
         <SeasonCards
           title={title}
           actions={actions}
           modeButton={modeButton}
           page={stateRef.current.current ?? 1}
-          keyword={stateRef.current.keyword}
+          getVariables={getCardVariables}
           searchText={searchText}
           setSearchText={setSearchText}
           onSearch={(keyword) => syncViewSearch(1, keyword)}
@@ -893,6 +913,12 @@ export default withAntdSearch(function MetadataPage() {
           columns={columns}
           rowKey="id"
           {...props}
+          request={(params, sort, filter) =>
+            props.request!(params, sort, {
+              folder: stateRef.current.filter.folder,
+              ...filter,
+            })
+          }
           headerTitle={title}
           actionRef={ref}
           toolBarRender={() => (mobile ? [modeButton, ...actions] : actions)}

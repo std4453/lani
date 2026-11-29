@@ -26,6 +26,7 @@ export function BatchDownloadDialog({
   reject,
 }: DialogProps<{
   seasonId: number;
+  movie?: boolean;
   title: string;
   onResolve?: () => void | Promise<void>;
 }>) {
@@ -152,6 +153,7 @@ export function BatchDownloadDialog({
         />
       </Modal>
       <ImportConfirmDialog
+        movie={input?.movie}
         visible={visible && step === 'confirm'}
         title={input?.title ?? ''}
         download

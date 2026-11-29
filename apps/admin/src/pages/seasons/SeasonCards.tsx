@@ -1,5 +1,8 @@
 import { useEpisodeDetailsDialog } from '@/components/EpisodeDetailsDialog';
-import { ListSeasonCardsDocument } from '@/generated/types';
+import {
+  ListSeasonCardsDocument,
+  ListSeasonCardsQueryVariables,
+} from '@/generated/types';
 import { extractNode } from '@/utils/graphql';
 import { handleError } from '@/utils/error';
 import { useEpisodeStatusPolling } from '@/utils/useEpisodeStatusPolling';
@@ -9,12 +12,8 @@ import { ReloadOutlined } from '@ant-design/icons';
 import { useDebounceFn } from 'ahooks';
 import { useQuery } from '@apollo/client';
 import { Button, Empty, Pagination, Space, Spin, Tooltip } from 'antd';
-import { ReactNode, useEffect, useRef } from 'react';
-import {
-  CARD_PAGE_SIZE,
-  cardQueryVariables,
-  selectEpisodeWindow,
-} from './card-layout';
+import { ReactNode, useEffect, useMemo, useRef } from 'react';
+import { CARD_PAGE_SIZE, selectEpisodeWindow } from './card-layout';
 import SeasonCard from './SeasonCard';
 import styles from './SeasonCards.module.less';
 
@@ -23,7 +22,7 @@ export default function SeasonCards({
   actions,
   modeButton,
   page,
-  keyword,
+  getVariables,
   searchText,
   setSearchText,
   onSearch,
@@ -33,13 +32,14 @@ export default function SeasonCards({
   actions: ReactNode[];
   modeButton: ReactNode;
   page: number;
-  keyword: string;
+  getVariables: () => ListSeasonCardsQueryVariables;
   searchText: string;
   setSearchText: (value: string) => void;
   onSearch: (value: string) => void;
   setPage: (page: number) => void;
 }) {
   const mobile = useMobile();
+  const variables = useMemo(getVariables, [getVariables]);
   const { run: search, cancel: cancelSearch } = useDebounceFn(onSearch, {
     wait: 300,
   });
@@ -52,20 +52,20 @@ export default function SeasonCards({
     error,
     refetch: refresh,
   } = useQuery(ListSeasonCardsDocument, {
-    variables: cardQueryVariables(page, keyword),
+    variables,
     fetchPolicy: 'cache-and-network',
     notifyOnNetworkStatusChange: true,
   });
   const seasons = extractNode(data?.allSeasons) ?? [];
   useEffect(() => {
-    if (error) handleError(error, '季度列表获取失败');
+    if (error) handleError(error, '动画列表获取失败');
   }, [error]);
   const total = data?.allSeasons?.totalCount;
   const { refetch } = useEpisodeStatusPolling({
     episodes: seasons.flatMap((season) =>
       selectEpisodeWindow(extractNode(season.mainEpisodes) ?? []),
     ),
-    refresh,
+    refresh: () => refresh(getVariables()),
     loading,
   });
   useEffect(() => {

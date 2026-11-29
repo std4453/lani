@@ -23,6 +23,7 @@ fragment seasonEpisodes on Season {
 }
 
 fragment seasonConfigFields on Season {
+  seasonType
   id
   infoSource
   isMonitoring

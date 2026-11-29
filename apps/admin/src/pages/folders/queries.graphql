@@ -1,4 +1,5 @@
 fragment folders_listFoldersFields on JellyfinFolder {
+  libraryType
   jellyfinId
   location
   name

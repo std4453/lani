@@ -9,7 +9,7 @@ import { PublishEpisodeAtom } from './publish-episode.atom';
 
 jest.mock('@/config', () => ({ __esModule: true, default: {} }));
 
-function setup() {
+function setup(movieSeasonId?: number) {
   const workflow: Workflow = {
     schemaVersion: 1,
     definitionVersion: 1,
@@ -54,10 +54,13 @@ function setup() {
       id: 2,
       jellyfinEpisodeId: association,
       taskEpisodes: [],
+      seasonId: movieSeasonId,
+      season: movieSeasonId ? { seasonType: 'MOVIE' } : undefined,
     })),
   };
   let version = 0;
   const tx = {
+    $executeRaw: jest.fn(),
     $queryRaw: jest.fn(async (_query: TemplateStringsArray) => []),
     task: {
       findMany: jest.fn(async () => []),
@@ -174,8 +177,8 @@ it('不覆盖其他 Jellyfin 关联', async () => {
   expect(test.emit).not.toHaveBeenCalled();
 });
 
-it('发布区段冲突时同一事务内拒绝关联更新', async () => {
-  const test = setup();
+it('剧场版按剧集、作品的顺序加锁，发布冲突时拒绝关联更新', async () => {
+  const test = setup(3);
   const other = parseWorkflow(test.workflow);
   other.steps[0].checkpoint.publicationClaimed = true;
   test.tx.task.findMany.mockResolvedValue([
@@ -184,6 +187,15 @@ it('发布区段冲突时同一事务内拒绝关联更新', async () => {
   await expect(test.atom.run(1, test.input, test.context)).rejects.toThrow(
     '其他任务正在发布，或发布失败后尚未处理',
   );
+  expect(
+    test.tx.$executeRaw.mock.calls.map(([, namespace, key]) => [
+      namespace,
+      key,
+    ]),
+  ).toEqual([
+    [14521, 2],
+    [14522, 3],
+  ]);
   expect(test.episode.updateMany).not.toHaveBeenCalled();
   expect(test.emit).not.toHaveBeenCalled();
 });

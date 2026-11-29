@@ -29,6 +29,7 @@ export class EpisodeScrapeService {
 
   async syncEpisodeData({
     id: seasonId,
+    seasonType,
     title,
     episodesSource,
     bangumiId,
@@ -111,7 +112,11 @@ export class EpisodeScrapeService {
     const seen = new Set<string>();
     const matchedIds = new Set<number>();
     const updates = (result.episodes ?? []).flatMap((episode) => {
-      const episodeType = (episode.episodeType ?? 'EPISODE') as EpisodeType;
+      const sourceType = (episode.episodeType ?? 'EPISODE') as EpisodeType;
+      const episodeType =
+        seasonType === 'MOVIE' && sourceType === 'EPISODE'
+          ? 'MOVIE'
+          : sourceType;
       const episodeNumber = new Prisma.Decimal(
         episode.episodeNumber ?? String(episode.index),
       );

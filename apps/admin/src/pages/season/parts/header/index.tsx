@@ -94,7 +94,7 @@ const Header = forwardRef((_props, ref: ForwardedRef<HTMLDivElement>) => {
               return;
             }
           }
-          // 无历史记录时回到季度列表页
+          // 无历史记录时回到动画列表页
           if (history.length <= 1) {
             history.replace('/seasons');
           } else {

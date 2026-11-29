@@ -1,4 +1,5 @@
 import {
+  SeasonType,
   CreateSeasonDocument,
   WriteSeasonMetadataDocument,
 } from '@/generated/types';
@@ -8,7 +9,16 @@ import { useAsyncButton } from '@/utils/useAsyncButton';
 import { createUseDialog, DialogProps } from '@/utils/useDialog';
 import useMobile from '@/utils/useMobile';
 import { useApolloClient } from '@apollo/client';
-import { Button, Form, Input, message, Modal, Select, Space } from 'antd';
+import {
+  Button,
+  Form,
+  Input,
+  message,
+  Modal,
+  Radio,
+  Select,
+  Space,
+} from 'antd';
 import { useState } from 'react';
 
 export default function CreateSeasonDialog({
@@ -18,6 +28,7 @@ export default function CreateSeasonDialog({
 }: DialogProps<void, { id: number }>) {
   const client = useApolloClient();
 
+  const [seasonType, setSeasonType] = useState(SeasonType.Tv);
   const [title, setTitle] = useState('');
 
   const { folderId, foldersSelectProps } = useJellyfinFolders(visible);
@@ -35,6 +46,11 @@ export default function CreateSeasonDialog({
         mutation: CreateSeasonDocument,
         variables: {
           season: {
+            seasonType,
+            ...(seasonType === SeasonType.Movie && {
+              notifyMissing: false,
+              notifyPublish: false,
+            }),
             title,
             jellyfinFolderId: folderId,
             tags: [],
@@ -81,6 +97,15 @@ export default function CreateSeasonDialog({
       ]}
     >
       <Form layout={mobile ? 'vertical' : 'horizontal'}>
+        <Form.Item label="类型" required>
+          <Radio.Group
+            value={seasonType}
+            onChange={(event) => setSeasonType(event.target.value)}
+          >
+            <Radio.Button value={SeasonType.Tv}>TV</Radio.Button>
+            <Radio.Button value={SeasonType.Movie}>剧场版</Radio.Button>
+          </Radio.Group>
+        </Form.Item>
         <Form.Item label="标题" tooltip="可修改，不能和其他季度重名" required>
           <Input
             placeholder="请输入标题"

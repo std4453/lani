@@ -1,10 +1,15 @@
 const mockQuery = jest.fn();
+const mockMutate = jest.fn();
 jest.mock('@apollo/client', () => ({
   ...jest.requireActual('@apollo/client'),
-  useApolloClient: () => ({ query: mockQuery }),
+  useApolloClient: () => ({ query: mockQuery, mutate: mockMutate }),
   useQuery: () => ({}),
 }));
 jest.mock('@/utils/useApolloPoll', () => ({ useApolloPoll: jest.fn() }));
+jest.mock('react-redux', () => ({
+  ...jest.requireActual('react-redux'),
+  useSelector: () => undefined,
+}));
 jest.mock('@/components/StoredImage', () => () => null);
 
 import React from 'react';
@@ -15,10 +20,12 @@ import { Form } from 'antd';
 import { MetadataSource } from '@/generated/types';
 import { SeasonPageContext, useSeasonPage } from './help';
 import Metadata from './parts/metadata';
+import DownloadSources from './parts/download-sources';
+import Notifications from './parts/notifications';
 
 let container: HTMLDivElement;
 let page: ReturnType<typeof useSeasonPage>;
-function Harness() {
+function Harness({ movie = false }: { movie?: boolean }) {
   page = useSeasonPage(1);
   return (
     <SeasonPageContext.Provider value={page.values}>
@@ -26,15 +33,23 @@ function Harness() {
         formRef={page.formRef}
         initialValues={page.initialValues}
         submitter={false}
+        onFinish={page.values.submit}
       >
         <ProFormText name="title" />
-        <Form.List name="downloadSources">
-          {(fields) =>
-            fields.map((field) => (
-              <ProFormText key={field.key} name={[field.name, 'pattern']} />
-            ))
-          }
-        </Form.List>
+        {movie ? (
+          <div hidden>
+            <DownloadSources />
+            <Notifications />
+          </div>
+        ) : (
+          <Form.List name="downloadSources">
+            {(fields) =>
+              fields.map((field) => (
+                <ProFormText key={field.key} name={[field.name, 'pattern']} />
+              ))
+            }
+          </Form.List>
+        )}
         <Metadata />
       </ProForm>
     </SeasonPageContext.Provider>
@@ -148,4 +163,45 @@ it('重置还原下载源列表并清除嵌套字段的修改和校验状态', a
   ).toEqual([]);
   expect(page.formRef.current?.isFieldsTouched(false)).toBe(false);
   expect(page.values.modified).toBe(false);
+});
+
+it('编辑剧场版标题时保留下载源及隐藏的下载和通知设置', async () => {
+  Object.defineProperty(window, 'crypto', {
+    configurable: true,
+    value: jest.requireActual('crypto').webcrypto,
+  });
+  const source = { id: 10, pattern: '%旧来源%', offset: 2 };
+  mockQuery.mockResolvedValue({
+    data: {
+      seasonById: {
+        ...response([]).data.seasonById,
+        seasonType: 'MOVIE',
+        notifyPublish: true,
+        notifyMissing: false,
+        downloadOffsetHours: -25,
+        downloadSourcesBySeasonId: { edges: [{ node: source }] },
+      },
+    },
+  });
+  await act(async () => {
+    ReactDOM.render(<Harness movie />, container);
+  });
+  await act(async () => {
+    const submitted = new Promise<void>((resolve) =>
+      mockMutate.mockImplementationOnce(async () => {
+        resolve();
+        return {};
+      }),
+    );
+    page.formRef.current!.setFieldsValue({ title: '新片名' });
+    page.formRef.current!.submit();
+    await submitted;
+  });
+  const patch = mockMutate.mock.calls[0][0].variables.patch;
+  expect(patch).toMatchObject({ title: '新片名', sources: [source] });
+  expect(patch).toMatchObject({
+    downloadOffsetHours: -25,
+    notifyPublish: true,
+    notifyMissing: false,
+  });
 });

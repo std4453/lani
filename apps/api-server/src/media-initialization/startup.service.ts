@@ -2,6 +2,7 @@ import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import path from 'path';
 import config from '@/config';
 import { LibraryStructureService } from '@/api/jellyfin';
+import { libraryType } from '@/jellyfin-sync/library-type';
 import { mapPath } from '@/utils/path';
 import { MediaPoolService } from '@/media-pool/media-pool.service';
 import {
@@ -41,9 +42,7 @@ export class MediaStartupService implements OnApplicationShutdown {
     const libraries = [
       ...new Set(
         folders
-          .filter(
-            (folder) => folder.CollectionType?.toLowerCase() === 'tvshows',
-          )
+          .filter((folder) => libraryType(folder.CollectionType))
           .flatMap((folder) => folder.Locations ?? [])
           .map((value) => mapPath(config.jellyfin.pathMapping, value)),
       ),

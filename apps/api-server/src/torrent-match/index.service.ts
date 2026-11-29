@@ -131,7 +131,10 @@ export class TorrentMatchService
 
   private async observe() {
     // 单次查询读取季度目录，数据库写入路径无需逐一挂事件。
-    const rows = await this.prisma.season.findMany({ select: catalogSelect });
+    const rows = await this.prisma.season.findMany({
+      where: { seasonType: 'TV' },
+      select: catalogSelect,
+    });
     const desired = snapshot(rows);
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM torrent_match_catalog WHERE id = 1 FOR UPDATE`;
@@ -269,7 +272,10 @@ export class TorrentMatchService
       if (expectedCatalog) {
         // 乐观核对目录，已观察到变化时交回队列等待新快照。
         const live = snapshot(
-          await tx.season.findMany({ select: catalogSelect }),
+          await tx.season.findMany({
+            where: { seasonType: 'TV' },
+            select: catalogSelect,
+          }),
         );
         await tx.$queryRaw`SELECT id FROM torrent_match_catalog WHERE id = 1 FOR SHARE`;
         const checkpoint = await tx.torrentMatchCatalog.findUnique({

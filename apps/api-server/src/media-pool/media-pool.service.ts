@@ -252,6 +252,17 @@ export class MediaPool {
         }
         await this.db.$transaction(async (tx) => {
           await lockEpisode(tx, input.episodeId);
+          if (version.episode.season.seasonType === 'MOVIE') {
+            const claimed = await tx.season.updateMany({
+              where: {
+                id: version.episode.seasonId,
+                currentMovieVersionId: null,
+              },
+              data: { currentMovieVersionId: versionId, jellyfinId: '' },
+            });
+            if (!claimed.count)
+              throw new Error('剧场版已有发布版本，不能重复回填');
+          }
           for (const { file, current, mode } of files)
             await tx.mediaAsset.update({
               where: { id: file.assetId },
@@ -297,15 +308,29 @@ export class MediaPool {
       await context.assertActive();
       const next = await this.version(versionId);
       const episode = next.episode;
+      const movie = episode.season.seasonType === 'MOVIE';
+      const publishedId = movie
+        ? episode.season.currentMovieVersionId
+        : episode.currentVersionId;
       const old =
-        episode.currentVersionId === versionId
+        publishedId === versionId
           ? next
-          : episode.currentVersionId
-          ? await this.version(episode.currentVersionId)
+          : publishedId
+          ? await this.version(publishedId)
           : null;
       if (
-        episode.currentVersionId === null &&
-        episode.jellyfinEpisodeId !== null
+        (episode.currentVersionId === null &&
+          episode.jellyfinEpisodeId !== null) ||
+        (movie &&
+          publishedId === null &&
+          (await this.db.episode.findFirst({
+            where: {
+              seasonId: episode.seasonId,
+              currentVersionId: null,
+              jellyfinEpisodeId: { not: null },
+            },
+            select: { id: true },
+          })))
       )
         throw new Error('已有媒体尚未登记，请先完成历史媒体回填');
       const oldFiles = old?.files ?? [];
@@ -359,7 +384,22 @@ export class MediaPool {
         for (const file of published)
           if (!sameFile(file.identity, await identity(file.target)))
             throw new Error('提交前媒体目标发生变化');
-        if (episode.currentVersionId !== versionId) {
+        if (publishedId !== versionId) {
+          if (movie) {
+            const updated = await tx.season.updateMany({
+              where: {
+                id: episode.seasonId,
+                currentMovieVersionId: publishedId,
+              },
+              data: { currentMovieVersionId: versionId, jellyfinId: '' },
+            });
+            if (!updated.count) throw new Error('剧场版当前版本已变化');
+            if (old && old.episodeId !== next.episodeId)
+              await tx.episode.update({
+                where: { id: old.episodeId },
+                data: { jellyfinEpisodeId: null },
+              });
+          }
           const retained = new Set(
             oldFiles
               .filter((file) =>
