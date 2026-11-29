@@ -20,6 +20,53 @@ import { DownloadStatusTag } from '@/constants/download-status';
 import { Episode } from '../../help';
 import { EpisodeStatusTag, useEpisodeStatus } from './index';
 
+it('复用轮询数据未变化的表格，仅合并发生变化的剧集', () => {
+  const episodes = [7, 8, 9].map((id) => ({
+    id,
+    jellyfinEpisodeId: 'old',
+    taskStatus: 'AVAILABLE',
+  })) as Episode[];
+  const container = document.createElement('div');
+  let rows: Episode[] = [];
+  function Harness() {
+    rows = useEpisodeStatus(episodes).rows;
+    return null;
+  }
+  const render = () => {
+    act(() => {
+      ReactDOM.render(<Harness />, container);
+    });
+  };
+  try {
+    data = undefined;
+    render();
+    expect(rows).toBe(episodes);
+    data = {
+      allEpisodes: {
+        edges: [
+          { node: { id: 8, jellyfinEpisodeId: null } },
+          { node: { id: 7, jellyfinEpisodeId: 'old' } },
+        ],
+      },
+    };
+    render();
+    expect(rows[0]).toBe(episodes[0]);
+    expect(rows[1]).toMatchObject({
+      id: 8,
+      jellyfinEpisodeId: null,
+      taskStatus: 'DATE_UNKNOWN',
+    });
+    expect(rows[2]).toBe(episodes[2]);
+    const merged = rows;
+    render();
+    expect(rows).toBe(merged);
+  } finally {
+    act(() => {
+      ReactDOM.unmountComponentAtNode(container);
+    });
+  }
+});
+
 it.each([
   TaskType.Download,
   TaskType.Import,
@@ -31,8 +78,8 @@ it.each([
   const container = document.createElement('div');
   const episodes = [{ id: 7 }] as Episode[];
   function Harness() {
-    const state = useEpisodeStatus(episodes).episodesStatus?.[7];
-    return state ? (
+    const state = useEpisodeStatus(episodes).rows[0];
+    return state.taskStatus ? (
       <DownloadStatusTag
         status={state.taskStatus}
         label={state.taskLabel}

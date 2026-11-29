@@ -43,7 +43,7 @@ function setup() {
       findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
-    $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation((run) => run(prisma));
@@ -226,7 +226,7 @@ it('waits for the renamed episode path before completing the series association'
       data: { jellyfinEpisodeId: 'new-episode' },
     }),
   );
-  expect(prisma.$queryRaw).toHaveBeenCalled();
+  expect(prisma.$executeRaw).toHaveBeenCalled();
   expect(prisma.season.updateMany).toHaveBeenCalledWith(
     expect.objectContaining({
       where: expect.objectContaining({

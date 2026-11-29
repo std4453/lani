@@ -25,23 +25,10 @@ export function sanitizeSeasonDirectory(title: string): string {
 
 type DirectoryState = {
   title: string;
-  seasonType?: string;
-  premiereDate?: string | null;
-  yearAndSemester?: string;
   directory: string | null;
   lastWriteDirectory: string | null;
   lastWriteTitle: string | null;
 };
-
-export function movieYear(
-  season: Pick<DirectoryState, 'premiereDate' | 'yearAndSemester'>,
-) {
-  return (season.premiereDate || season.yearAndSemester)?.match(/^\d{4}/)?.[0];
-}
-
-export function intendedDirectory(season: DirectoryState): string {
-  return sanitizeSeasonDirectory(season.title);
-}
 
 // 未同步的旧季度继续使用历史位置，避免部署时隐式移动媒体。
 export function getSeasonDirectory(season: DirectoryState): string {
@@ -49,7 +36,7 @@ export function getSeasonDirectory(season: DirectoryState): string {
     season.lastWriteDirectory ??
     season.lastWriteTitle ??
     season.directory ??
-    intendedDirectory(season)
+    sanitizeSeasonDirectory(season.title)
   );
 }
 

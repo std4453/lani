@@ -1,7 +1,9 @@
 import { Prisma } from '@lani/db';
 
-// 锁键是跨进程约定，已有值不能随意修改；14521 留给下载发布流程。
+// 锁键是跨进程约定，已有值不能随意修改。
 export const AdvisoryLockNamespace = {
+  EpisodePublication: 14521,
+  MoviePublication: 14522,
   TorrentSync: 1634625901,
 } as const;
 

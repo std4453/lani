@@ -127,7 +127,7 @@ it('仅将剧场版中已有版本且与当前电影版本不同的剧集显示�
       currentMovieVersionId,
     };
     expect(calcEpisodeStatus({ ...base, seasonBySeasonId }).status).toBe(
-      currentMovieVersionId === 3 ? 'AVAILABLE' : 'DOWNLOADED',
+      currentMovieVersionId === 3 ? 'AVAILABLE' : 'SUPERSEDED_DOWNLOAD',
     );
     expect(
       calcEpisodeStatus({ ...base, currentVersionId: null, seasonBySeasonId })
@@ -140,7 +140,8 @@ it('仅将剧场版中已有版本且与当前电影版本不同的剧集显示�
       }).status,
     ).toBe('AVAILABLE');
   }
-  expect(EPISODE_STATUS_TAGS.DOWNLOADED.color).toBe(
-    EPISODE_STATUS_TAGS.AVAILABLE.color,
-  );
+  expect(EPISODE_STATUS_TAGS.SUPERSEDED_DOWNLOAD).toEqual({
+    children: '已下载',
+    color: EPISODE_STATUS_TAGS.AVAILABLE.color,
+  });
 });

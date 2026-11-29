@@ -1,7 +1,5 @@
 import { Season } from '@lani/db';
 
-import { movieYear } from './season-directory';
-
 export function seasonNfo({
   seasonType,
   premiereDate,
@@ -16,7 +14,7 @@ export function seasonNfo({
 }: Season) {
   const year =
     seasonType === 'MOVIE'
-      ? movieYear({ premiereDate, yearAndSemester })
+      ? (premiereDate || yearAndSemester)?.match(/^\d{4}/)?.[0]
       : yearAndSemester?.substring(0, 4);
   return {
     title: [title],

@@ -3,10 +3,10 @@
   "algorithmVersion": 3,
   "images": {
     "admin": {
-      "fingerprint": "2b8925fa835f2718182eff27740beaf155a79242b37de5c82d9c429a5f808b86"
+      "fingerprint": "59cb018d3fdb3ca93d910d457e09176b83685510c338dc5e86f056fdfd5ebe0b"
     },
     "api-server": {
-      "fingerprint": "39a7427fe6522380d32ac1fc3abf3346af1b34622bdf6cff000277ffd0d97955"
+      "fingerprint": "05ab2c4a4f7a9a601e3460e57de3daa9f5ebeca34292a437651f3a6510999ad7"
     },
     "data-server": {
       "fingerprint": "af7fcd2d04bde0aea88e006b2ae28c0ac7f3b693588c4922c7f6ec544f639b5b"

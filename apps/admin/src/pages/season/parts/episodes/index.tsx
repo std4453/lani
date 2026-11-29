@@ -48,7 +48,6 @@ import { useMemo, useRef } from 'react';
 import Section from '../../components/section';
 import {
   Episode,
-  EpisodeStatusFields,
   formItemProps,
   FormValues,
   useSeasonPageContext,
@@ -359,33 +358,44 @@ export function useEpisodeStatus(episodes: Episode[]) {
       episodeIds,
     },
   });
+  const polledEpisodes = useMemo(
+    () => extractNode(data?.allEpisodes),
+    [data?.allEpisodes],
+  );
   const { refetch } = useEpisodeStatusPolling({
-    episodes: extractNode(data?.allEpisodes) ?? episodes,
+    episodes: polledEpisodes ?? episodes,
     refresh,
     loading,
     enabled: !!episodeIds.length,
   });
-  const result = useMemo(() => {
-    const episodesStatus = extractNode(data?.allEpisodes);
-    if (!episodesStatus) {
-      return undefined;
-    }
-    const episodesStatusMap: Record<number, EpisodeStatusFields> = {};
-    for (const item of episodesStatus) {
-      const { status, label, taskId, taskType } = calcEpisodeStatus(item);
-      episodesStatusMap[item.id] = {
-        jellyfinEpisodeId: item.jellyfinEpisodeId,
+  const rows = useMemo(() => {
+    if (!polledEpisodes?.length) return episodes;
+    const byId = new Map(polledEpisodes.map((item) => [item.id, item]));
+    return episodes.map((episode) => {
+      const polled = byId.get(episode.id);
+      if (!polled) return episode;
+      const { status, label, taskId, taskType } = calcEpisodeStatus(polled);
+      if (
+        episode.jellyfinEpisodeId === polled.jellyfinEpisodeId &&
+        episode.taskStatus === status &&
+        episode.taskLabel === label &&
+        episode.taskId === taskId &&
+        episode.taskType === taskType
+      )
+        return episode;
+      return {
+        ...episode,
+        jellyfinEpisodeId: polled.jellyfinEpisodeId,
         taskStatus: status,
         taskLabel: label,
         taskId,
         taskType,
       };
-    }
-    return episodesStatusMap;
-  }, [data]);
+    });
+  }, [episodes, polledEpisodes]);
 
   return {
-    episodesStatus: result,
+    rows,
     refetchEpisodesStatus: refetch,
   };
 }
@@ -414,7 +424,7 @@ export default function Episodes() {
     useImportSingleDialog();
   const [importMultipleDialog, , openImportMultipleDialog] =
     useImportMultipleDialog();
-  const { episodesStatus, refetchEpisodesStatus } = useEpisodeStatus(episodes);
+  const { rows, refetchEpisodesStatus } = useEpisodeStatus(episodes);
 
   const tableRef = useRef<HTMLDivElement>(null);
   const tableSize = useSize(tableRef);
@@ -584,10 +594,7 @@ export default function Episodes() {
       <div ref={tableRef} className={styles.table}>
         <ProTable<Episode>
           columns={columns}
-          dataSource={episodes.map((e) => ({
-            ...e,
-            ...episodesStatus?.[e.id],
-          }))}
+          dataSource={rows}
           rowKey="id"
           pagination={false}
           toolBarRender={false}

@@ -1,3 +1,7 @@
+import {
+  acquireAdvisoryTransactionLock,
+  AdvisoryLockNamespace,
+} from '@/utils/advisory-lock';
 import { AtomContext, AtomTransaction } from '@/task/atom';
 import { currentStep, batchImportEntries, parseWorkflow } from '@lani/workflow';
 import { mediaTarget, seasonMediaRoot } from '@/media-pool/paths';
@@ -22,7 +26,11 @@ export async function checkPublication(
   });
   const movie = episode?.season?.seasonType === 'MOVIE';
   if (movie)
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(14522, ${episode.seasonId})::text`;
+    await acquireAdvisoryTransactionLock(
+      tx,
+      AdvisoryLockNamespace.MoviePublication,
+      episode.seasonId,
+    );
   const imported = workflow.steps.find(
     (item) => item.atom === 'importFile',
   )?.checkpoint;

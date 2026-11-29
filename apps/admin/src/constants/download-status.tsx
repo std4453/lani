@@ -14,7 +14,7 @@ export type EpisodeStatus =
   | AtomType
   | 'RUNNING'
   | 'AVAILABLE'
-  | 'DOWNLOADED'
+  | 'SUPERSEDED_DOWNLOAD'
   | 'DOWNLOAD_FAILED'
   | 'CANCELLED'
   | 'CANCELLING'
@@ -42,7 +42,7 @@ export const EPISODE_STATUS_TAGS: Record<
   Pick<TagProps, 'children' | 'color'>
 > = {
   RUNNING: { children: '进行中', color: 'blue' },
-  DOWNLOADED: { children: '已下载', color: 'green' },
+  SUPERSEDED_DOWNLOAD: { children: '已下载', color: 'green' },
   AVAILABLE: {
     children: '可用',
     color: 'green',
@@ -111,7 +111,7 @@ export function calcEpisodeStatus(episode: EpisodeStatusFieldsFragment): {
     episode.currentVersionId != null &&
     episode.currentVersionId !== episode.seasonBySeasonId.currentMovieVersionId
   )
-    return { status: 'DOWNLOADED' };
+    return { status: 'SUPERSEDED_DOWNLOAD' };
   if (episode.jellyfinEpisodeId) {
     return { status: 'AVAILABLE' };
   } else if (task) {

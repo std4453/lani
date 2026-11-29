@@ -21,7 +21,7 @@ import { findActiveSeasonTask } from '@/task/queries';
 import {
   getSeasonDirectory,
   resolveSeasonPath,
-  intendedDirectory,
+  sanitizeSeasonDirectory,
 } from '@/utils/season-directory';
 
 @Injectable()
@@ -105,7 +105,7 @@ export class SeasonEmitService {
       `Writing metadata for season #${season.id} (${season.title})`,
     );
 
-    const directory = intendedDirectory(season);
+    const directory = sanitizeSeasonDirectory(season.title);
     const oldDirectory = getSeasonDirectory(season);
     const renamed = oldDirectory !== directory;
     // 改名由季度媒体服务在检查历史登记后预留目录。
