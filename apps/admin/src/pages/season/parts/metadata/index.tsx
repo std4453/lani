@@ -1,7 +1,11 @@
 import FormDependency from '@/components/FormDependency';
 import StoredImage from '@/components/StoredImage';
 import { weekdayToText, weekdayToValueEnum } from '@/constants';
-import { GetSeasonByIdDocument, MetadataSource } from '@/generated/types';
+import {
+  GetSeasonByIdDocument,
+  MetadataSource,
+  SeasonType,
+} from '@/generated/types';
 import { useApolloClient } from '@apollo/client';
 import {
   ProFormDependency,
@@ -51,7 +55,7 @@ function ImageDisplay({
 }
 
 export default function Metadata() {
-  const { id } = useSeasonPageContext();
+  const { id, seasonType } = useSeasonPageContext();
   const client = useApolloClient();
   const reloadImages = async () => {
     const { data } = await client.query({
@@ -178,6 +182,7 @@ export default function Metadata() {
         }}
       </Form.Item>
       <Form.Item
+        hidden={seasonType === SeasonType.Movie}
         label={
           <>
             放送日程&nbsp;

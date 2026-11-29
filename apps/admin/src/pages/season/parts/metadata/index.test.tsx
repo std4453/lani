@@ -1,10 +1,11 @@
+let mockSeasonType: SeasonType;
 jest.mock('@apollo/client', () => ({
   ...jest.requireActual('@apollo/client'),
   useApolloClient: () => ({ query: jest.fn() }),
 }));
 jest.mock('../../help', () => ({
   formItemProps: {},
-  useSeasonPageContext: () => ({ id: 1 }),
+  useSeasonPageContext: () => ({ id: 1, seasonType: mockSeasonType }),
 }));
 jest.mock('@/components/StoredImage', () => () => null);
 
@@ -13,7 +14,7 @@ import ReactDOM from 'react-dom';
 import { act } from 'react-dom/test-utils';
 import { Form, FormInstance } from 'antd';
 import Metadata from './index';
-import { MetadataSource } from '@/generated/types';
+import { MetadataSource, SeasonType } from '@/generated/types';
 
 let container: HTMLDivElement;
 let form: FormInstance;
@@ -45,14 +46,33 @@ function field() {
   )!;
 }
 beforeEach(() => {
+  mockSeasonType = SeasonType.Tv;
   container = document.createElement('div');
   document.body.appendChild(container);
 });
+
 afterEach(() => {
   act(() => {
     ReactDOM.unmountComponentAtNode(container);
   });
   container.remove();
+});
+
+it.each([
+  [SeasonType.Movie, true],
+  [SeasonType.Tv, false],
+] as const)('%s 放送日程的可见性和表单值', (seasonType, hidden) => {
+  mockSeasonType = seasonType;
+  const schedule = {
+    year: 2026,
+    semester: '3',
+    weekday: '5',
+    airTime: '23:00',
+  };
+  render(schedule);
+  const row = container.querySelector('#airTime')!.closest('.ant-form-item')!;
+  expect(row.classList.contains('ant-form-item-hidden')).toBe(hidden);
+  expect(form.getFieldsValue()).toMatchObject(schedule);
 });
 
 it('在简介与标签之间显示禁用多行输入框，过滤主标题且不修改数据', () => {
