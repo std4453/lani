@@ -18,7 +18,6 @@ interface CssExports {
   'modal': string;
   'offsetControl': string;
   'offsetLabel': string;
-  'option': string;
   'row': string;
   'search': string;
   'selected': string;

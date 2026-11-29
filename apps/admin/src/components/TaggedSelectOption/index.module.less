@@ -1,0 +1,18 @@
+.option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.option > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.option > :last-child {
+  flex: none;
+}
+.option :global(.ant-tag) {
+  margin-right: 0;
+}

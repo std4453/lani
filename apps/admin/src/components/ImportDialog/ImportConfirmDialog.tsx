@@ -1,4 +1,5 @@
 import Highlight from '@/components/Highlight';
+import TaggedSelectOption from '@/components/TaggedSelectOption';
 import { formatNumbering } from '@/utils/episode';
 import { GetImportSeasonQuery } from '@/generated/types';
 import {
@@ -129,14 +130,11 @@ export default function ImportConfirmDialog({
   const options = episodes.map((episode) => ({
     value: episode.id,
     label: (
-      <span className={styles.option}>
-        <span>
-          #{formatNumbering(episode.numbering)} - {episode.title}
-        </span>
-        <span>
-          <DownloadStatusTag {...calcEpisodeStatus(episode)} />
-        </span>
-      </span>
+      <TaggedSelectOption
+        tag={<DownloadStatusTag {...calcEpisodeStatus(episode)} />}
+      >
+        #{formatNumbering(episode.numbering)} - {episode.title}
+      </TaggedSelectOption>
     ),
   }));
   const changeOffset = (value: number) => {
