@@ -363,3 +363,24 @@ test('直接恢复卡片模式使用每页 30 条，包含旧列表页大小的�
     }),
   );
 });
+
+test('从旧媒体库链接进入时，列表和卡片共用整数 ID 筛选', async () => {
+  act(() => {
+    ReactDOM.unmountComponentAtNode(container);
+  });
+  mockHistory.location.search = '?f_folder=9';
+  act(() => {
+    ReactDOM.render(<MetadataPage />, container);
+  });
+  await act(async () => {
+    await mockTable.request!({ current: 1, pageSize: 30 }, {}, {});
+  });
+  expect(
+    mockQuery.mock.calls.at(-1)?.[0].variables.filter.jellyfinFolderId.in,
+  ).toEqual([9]);
+  expect(url().f_folder).toBe('9');
+  toggle();
+  expect(
+    mockCardOptions.mock.calls.at(-1)?.[0].variables.filter.jellyfinFolderId.in,
+  ).toEqual([9]);
+});

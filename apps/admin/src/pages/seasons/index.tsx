@@ -495,7 +495,7 @@ function seasonVariables(
   }: {
     isMonitoring?: ('true' | 'false')[];
     yearAndSemester?: string[];
-    folder?: number[];
+    folder?: (string | number)[];
     seasonType?: SeasonType[];
     episodes?: EpisodesFilter[];
   },
@@ -528,7 +528,7 @@ function seasonVariables(
     ...(folder
       ? {
           jellyfinFolderId: {
-            in: folder,
+            in: folder.map(Number).filter(Number.isInteger),
           },
         }
       : titleKeyword
@@ -912,6 +912,12 @@ export default withAntdSearch(function MetadataPage() {
           columns={columns}
           rowKey="id"
           {...props}
+          request={(params, sort, filter) =>
+            props.request!(params, sort, {
+              folder: stateRef.current.filter.folder,
+              ...filter,
+            })
+          }
           headerTitle={title}
           actionRef={ref}
           toolBarRender={() => (mobile ? [modeButton, ...actions] : actions)}
