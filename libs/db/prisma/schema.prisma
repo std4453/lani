@@ -314,6 +314,7 @@ model TaskEpisode {
 }
 
 model JellyfinFolder {
+  displayId  Int      @unique @default(autoincrement()) @map("display_id")
   libraryType LibraryType @default(SHOWS) @map("library_type")
   id         Int      @id @default(autoincrement())
   name       String

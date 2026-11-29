@@ -4,6 +4,7 @@ import { Prisma } from '@lani/db';
 export const AdvisoryLockNamespace = {
   EpisodePublication: 14521,
   MoviePublication: 14522,
+  JellyfinFolderSync: 14523,
   TorrentSync: 1634625901,
 } as const;
 
