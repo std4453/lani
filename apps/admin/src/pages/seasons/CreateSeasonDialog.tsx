@@ -97,11 +97,10 @@ export default function CreateSeasonDialog({
       ]}
     >
       <Form layout={mobile ? 'vertical' : 'horizontal'}>
-        <Form.Item label="动画类型" required>
+        <Form.Item label="类型" required>
           <Radio.Group
             value={seasonType}
             onChange={(event) => setSeasonType(event.target.value)}
-            buttonStyle="solid"
           >
             <Radio.Button value={SeasonType.Tv}>TV</Radio.Button>
             <Radio.Button value={SeasonType.Movie}>剧场版</Radio.Button>
