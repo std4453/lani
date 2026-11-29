@@ -4,6 +4,7 @@ fragment folders_listFoldersFields on JellyfinFolder {
   location
   name
   id
+  displayId
   isDefault
   isHidden
   mappedLocation

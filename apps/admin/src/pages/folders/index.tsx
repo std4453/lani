@@ -40,7 +40,7 @@ function useColumns(action: MutableRefObject<ActionType | undefined>) {
       (): TableColumns<RowType>[] => [
         {
           title: 'ID',
-          dataIndex: 'id',
+          dataIndex: 'displayId',
           align: 'center',
           search: false,
           width: 48,
