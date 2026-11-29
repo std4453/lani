@@ -299,7 +299,7 @@ function useColumns({
           },
         },
         {
-          title: '类型',
+          title: '动画类型',
           dataIndex: 'seasonType',
           width: 108,
           valueEnum: { TV: { text: 'TV' }, MOVIE: { text: '剧场版' } },
