@@ -13,10 +13,8 @@ export function formatNumber(value: string | number) {
 export function formatEpisode(info?: EpisodeInfo | null): string {
   if (!info) return '-';
   const prefix =
-    info.type === 'episode'
+    info.type === 'episode' || info.type === 'movie'
       ? ''
-      : info.type === 'movie'
-      ? '剧场版'
       : info.type.toUpperCase();
   const number = info.index;
   const text =

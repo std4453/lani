@@ -1,11 +1,11 @@
 import path from 'path';
-import { libraryItems } from './library-items';
 import { getSeasonDirectory } from '@/utils/season-directory';
 import {
   BaseItemKind,
   BaseItemDto,
   ItemFields,
   JellyfinHelp,
+  LibraryService,
   MetadataRefreshMode,
   TvShowsService,
 } from '@/api/jellyfin';
@@ -25,7 +25,12 @@ export class SeasonJellyfinService {
 
   constructor(private prisma: PrismaService) {}
 
-  async refreshAfterFolderRename({ jellyfinFolder }: SeasonWithJellyfinFolder) {
+  async refreshAfterFolderRename(season: SeasonWithJellyfinFolder) {
+    const { jellyfinFolder } = season;
+    if (season.seasonType === 'MOVIE') {
+      await LibraryService.refreshLibrary();
+      return;
+    }
     this.logger.verbose(
       `Refreshing Jellyfin folder ${jellyfinFolder.jellyfinId.substring(
         0,
@@ -41,6 +46,8 @@ export class SeasonJellyfinService {
   async refreshAfterWriteToDisk({
     id,
     title,
+    seasonType,
+    currentMovieVersionId,
     jellyfinId,
     jellyfinFolder,
   }: SeasonWithJellyfinFolder) {
@@ -56,6 +63,8 @@ export class SeasonJellyfinService {
         metadataRefreshMode: MetadataRefreshMode.FULL_REFRESH,
         imageRefreshMode: MetadataRefreshMode.DEFAULT,
       });
+    } else if (seasonType === 'MOVIE' && currentMovieVersionId) {
+      await LibraryService.refreshLibrary();
     } else {
       this.logger.verbose(
         `Refreshing Jellyfin folder ${jellyfinFolder.jellyfinId.substring(
@@ -91,15 +100,70 @@ export class SeasonJellyfinService {
     });
   }
 
+  private async syncMovieId(
+    season: SeasonWithJellyfinFolder,
+    items?: BaseItemDto[],
+  ) {
+    const versionId = season.currentMovieVersionId;
+    if (!versionId) return false;
+    const video = await this.prisma.episodeVersionFile.findFirst({
+      where: { versionId, role: 'video' },
+      select: {
+        asset: { select: { jellyfinPath: true } },
+        version: { select: { episodeId: true } },
+      },
+    });
+    const target = video?.asset.jellyfinPath;
+    if (!target) return false;
+    const movies =
+      items ??
+      (await JellyfinHelp.libraryItems(
+        season.jellyfinFolder.jellyfinId,
+        BaseItemKind.MOVIE,
+      ));
+    const movieId = movies.find((item) =>
+      JellyfinHelp.matchesFile(item, target),
+    )?.Id;
+    if (!movieId) return false;
+    await this.prisma.$transaction(async (tx) => {
+      const episodeId = video.version.episodeId;
+      await lockEpisode(tx, episodeId);
+      const episode = await tx.episode.updateMany({
+        where: {
+          id: episodeId,
+          currentVersionId: versionId,
+          currentVersion: {
+            files: { some: { role: 'video', asset: { jellyfinPath: target } } },
+          },
+        },
+        data: { jellyfinEpisodeId: movieId },
+      });
+      const updated = await tx.season.updateMany({
+        where: {
+          id: season.id,
+          currentMovieVersionId: versionId,
+          lastWriteDirectory: season.lastWriteDirectory,
+        },
+        data: { jellyfinId: movieId },
+      });
+      if (!episode.count || !updated.count)
+        throw new Error('剧场版发布路径已变化，请重试同步');
+    });
+    return true;
+  }
+
   async syncJellyfinSeriesId(
     season: SeasonWithJellyfinFolder,
     series?: BaseItemDto[],
   ) {
     const { id: seasonId, jellyfinId, title, jellyfinFolder } = season;
-    if (season.animeType === 'MOVIE') return false;
+    if (season.seasonType === 'MOVIE') return this.syncMovieId(season, series);
     const items =
       series ??
-      (await libraryItems(jellyfinFolder.jellyfinId, BaseItemKind.SERIES));
+      (await JellyfinHelp.libraryItems(
+        jellyfinFolder.jellyfinId,
+        BaseItemKind.SERIES,
+      ));
     const laniId = (item: BaseItemDto) =>
       Object.entries(item.ProviderIds ?? {}).find(
         ([key]) => key.toLowerCase() === 'lani',
@@ -236,7 +300,7 @@ export class SeasonJellyfinService {
     // 已经写入硬盘，且缺少 Jellyfin ID 的季度
     const seasons = await this.prisma.season.findMany({
       where: {
-        animeType: 'TV',
+        OR: [{ seasonType: 'TV' }, { currentMovieVersionId: { not: null } }],
         jellyfinId: '',
         lastWriteToDisk: {
           not: null,
@@ -249,14 +313,16 @@ export class SeasonJellyfinService {
       seasons.map(async (season) => {
         try {
           const folderId = season.jellyfinFolder.jellyfinId;
-          if (!libraries.has(folderId))
-            libraries.set(
-              folderId,
-              libraryItems(folderId, BaseItemKind.SERIES),
-            );
+          const kind =
+            season.seasonType === 'MOVIE'
+              ? BaseItemKind.MOVIE
+              : BaseItemKind.SERIES;
+          const key = folderId + '/' + kind;
+          if (!libraries.has(key))
+            libraries.set(key, JellyfinHelp.libraryItems(folderId, kind));
           return await this.syncJellyfinSeriesId(
             season,
-            await libraries.get(folderId),
+            await libraries.get(key),
           );
         } catch (error) {
           this.logger.warn(

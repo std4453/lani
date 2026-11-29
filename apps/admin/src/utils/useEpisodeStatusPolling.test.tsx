@@ -31,7 +31,8 @@ const episodes: EpisodeStatusFieldsFragment[] = [1, 2, 1].map((id) => ({
   id,
   airTime: null,
   jellyfinEpisodeId: null,
-  isReplaced: false,
+  currentVersionId: null,
+  seasonBySeasonId: null,
   tasks: {
     edges: [
       {
@@ -200,7 +201,8 @@ test('活跃摘要更新页面，任务完成后停止快速轮询', async () =>
                           id: 1,
                           airTime: null,
                           jellyfinEpisodeId: null,
-                          isReplaced: false,
+                          currentVersionId: null,
+                          seasonBySeasonId: null,
                           tasks: {
                             __typename: 'TasksConnection',
                             edges: [

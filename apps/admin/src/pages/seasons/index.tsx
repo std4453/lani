@@ -1,5 +1,5 @@
 import PageTitle from '@/components/PageTitle';
-import { AnimeType, EpisodeType } from '@/generated/types';
+import { SeasonType, EpisodeType } from '@/generated/types';
 import { useTaskDetailsDialog } from '@/components/TaskDetailsDialog';
 import { TableTitle } from '@/components/Layout';
 import MainTable from '@/components/MainTable';
@@ -80,7 +80,7 @@ import qs from 'qs';
 type RowType = ExtractNode<ListSeasonsQuery['allSeasons']>;
 
 const SeasonsStatusContext = createContext<
-  Record<number, EpisodeStatusFieldsFragment> | undefined
+  Record<number, EpisodeStatusFieldsFragment | undefined> | undefined
 >(undefined);
 
 function LinkIcon({
@@ -155,7 +155,10 @@ function SeasonStatusTag({
 }) {
   const seasonsStatus = useContext(SeasonsStatusContext);
   const episodeStatus = useMemo(() => {
-    const mergedEpisode = seasonsStatus?.[season.id] ?? season.latestEpisode;
+    const mergedEpisode =
+      seasonsStatus && season.id in seasonsStatus
+        ? seasonsStatus[season.id]
+        : season.latestEpisodes.nodes[0];
     if (!mergedEpisode) {
       return undefined;
     }
@@ -297,11 +300,11 @@ function useColumns({
         },
         {
           title: '类型',
-          dataIndex: 'animeType',
+          dataIndex: 'seasonType',
           width: 108,
-          valueEnum: { TV: { text: '季番' }, MOVIE: { text: '剧场版' } },
+          valueEnum: { TV: { text: 'TV' }, MOVIE: { text: '剧场版' } },
           filters: true,
-          stateKey: { filter: 'animeType' },
+          stateKey: { filter: 'seasonType' },
         },
         {
           title: '最新集',
@@ -487,20 +490,20 @@ function seasonVariables(
     isMonitoring,
     yearAndSemester,
     folder,
-    animeType,
+    seasonType,
     episodes: episodesFilter,
   }: {
     isMonitoring?: ('true' | 'false')[];
     yearAndSemester?: string[];
     folder?: number[];
-    animeType?: AnimeType[];
+    seasonType?: SeasonType[];
     episodes?: EpisodesFilter[];
   },
 ) {
   const now = new Date();
   const titleKeyword = keyword?.trim();
   const filter: SeasonFilter = {
-    ...(animeType?.length ? { animeType: { in: animeType } } : {}),
+    ...(seasonType?.length ? { seasonType: { in: seasonType } } : {}),
     ...(titleKeyword
       ? {
           title: {
@@ -696,7 +699,9 @@ function useSeasonsStatus(seasonIds: number[]) {
   });
   useEpisodeStatusPolling({
     episodes: (extractNode(data?.allSeasons) ?? []).flatMap((season) =>
-      season.latestEpisode ? [season.latestEpisode] : [],
+      season.latestEpisodes.nodes.filter(
+        (e): e is EpisodeStatusFieldsFragment => !!e,
+      ),
     ),
     loading,
     refresh: () => {
@@ -706,12 +711,12 @@ function useSeasonsStatus(seasonIds: number[]) {
     enabled: !!seasonIds.length,
   });
   return useMemo(() => {
-    const seasonsStatusMap: Record<number, EpisodeStatusFieldsFragment> = {};
+    const seasonsStatusMap: Record<
+      number,
+      EpisodeStatusFieldsFragment | undefined
+    > = {};
     for (const season of extractNode(data?.allSeasons) ?? []) {
-      const episode = season.latestEpisode;
-      if (!episode) {
-        continue;
-      }
+      const episode = season.latestEpisodes.nodes[0] ?? undefined;
       seasonsStatusMap[season.id] = episode;
     }
     return seasonsStatusMap;
@@ -797,35 +802,33 @@ export default withAntdSearch(function MetadataPage() {
         cardMode && filterCount ? '筛选中，可切换到列表模式调整' : modeLabel
       }
     >
-      <Button
-        type="text"
-        aria-label={modeLabel}
-        aria-pressed={cardMode}
-        icon={
-          cardMode ? (
-            <Badge count={filterCount} size="small">
-              <AppstoreOutlined />
-            </Badge>
-          ) : (
-            <UnorderedListOutlined />
-          )
-        }
-        onClick={() => {
-          const next = !cardMode;
-          syncViewSearch(
-            searchText.trim() === stateRef.current.keyword.trim()
-              ? stateRef.current.current ?? 1
-              : 1,
-            searchText,
-          );
-          setCardMode(next);
-          try {
-            store.set('lani:metadata-view', next ? 'cards' : 'list');
-          } catch {
-            /* 存储不可用时，仍允许在当前页面切换。 */
-          }
-        }}
-      />
+      <Badge
+        count={cardMode ? filterCount : 0}
+        color="var(--lani-primary)"
+        size="small"
+      >
+        <Button
+          type="text"
+          aria-label={modeLabel}
+          aria-pressed={cardMode}
+          icon={cardMode ? <AppstoreOutlined /> : <UnorderedListOutlined />}
+          onClick={() => {
+            const next = !cardMode;
+            syncViewSearch(
+              searchText.trim() === stateRef.current.keyword.trim()
+                ? stateRef.current.current ?? 1
+                : 1,
+              searchText,
+            );
+            setCardMode(next);
+            try {
+              store.set('lani:metadata-view', next ? 'cards' : 'list');
+            } catch {
+              /* 存储不可用时，仍允许在当前页面切换。 */
+            }
+          }}
+        />
+      </Badge>
     </Tooltip>
   );
 

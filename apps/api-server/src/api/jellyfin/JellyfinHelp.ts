@@ -1,3 +1,6 @@
+import path from 'path';
+import config from '@/config';
+import { mapPath } from '@/utils/path';
 import {
   BaseItemKind,
   BaseItemDto,
@@ -17,6 +20,46 @@ import { request as __request } from './generated/core/request';
 
 // OpenAPI生成的API不好用，包一层
 export class JellyfinHelp {
+  public static matchesFile(item: BaseItemDto, target: string) {
+    return (
+      !!item.Id &&
+      !!item.Path &&
+      path.resolve(mapPath(config.jellyfin.pathMapping, item.Path)) ===
+        path.resolve(target)
+    );
+  }
+
+  public static async libraryItems(
+    jellyfinFolderId: string,
+    kind: BaseItemKind,
+  ): Promise<BaseItemDto[]> {
+    const result: BaseItemDto[] = [];
+    const limit = 100;
+    for (let startIndex = 0; ; ) {
+      const page = await this.getItems({
+        userId: config.jellyfin.dummyUserId,
+        parentId: jellyfinFolderId,
+        recursive: true,
+        includeItemTypes: [kind],
+        fields: [ItemFields.PATH, ItemFields.PROVIDER_IDS],
+        startIndex,
+        limit,
+        enableTotalRecordCount: true,
+      });
+      const items = page.Items ?? [];
+      result.push(...items);
+      startIndex += items.length;
+      if (
+        !items.length ||
+        (page.TotalRecordCount != null
+          ? startIndex >= page.TotalRecordCount
+          : items.length < limit)
+      )
+        break;
+    }
+    return result;
+  }
+
   public static async getItem({
     itemId,
     userId,

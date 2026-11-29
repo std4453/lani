@@ -62,7 +62,7 @@ type DownloadSource = ExtractNode<
 >;
 
 export interface FormValues {
-  animeType: Season['animeType'];
+  seasonType: Season['seasonType'];
   isMonitoring: boolean;
   jellyfinFolderDesc: string;
   tags: string[];
@@ -100,7 +100,7 @@ export interface FormValues {
 }
 
 export function queryToFormValues({
-  animeType,
+  seasonType,
   isMonitoring,
   jellyfinFolder,
   tags,
@@ -134,7 +134,7 @@ export function queryToFormValues({
   integrationsLaniaSync,
 }: Season): FormValues {
   return {
-    animeType,
+    seasonType,
     isMonitoring,
     jellyfinFolderDesc: jellyfinFolder
       ? `${jellyfinFolder.name} (${jellyfinFolder.location})`
@@ -453,24 +453,20 @@ export function useSeasonPage(id: number) {
               infoSource,
               episodesSource,
               episodesAutoSync,
-              ...(initialValues?.animeType === 'MOVIE'
-                ? { sources: initialValues.downloadSources }
-                : {
-                    smartDownloadEnabled,
-                    smartDownloadSubtitle,
-                    smartDownloadPreferBaha,
-                    smartDownloadWindowHours,
-                    smartDownloadTimeoutMinutes,
-                    isMonitoring,
-                    needDownloadCc,
-                    notifyMissing,
-                    notifyPublish,
-                    downloadOffsetHours:
-                      (downloadOffsetType === 'advance' ? 1 : -1) *
-                      (downloadOffsetDays * 24 + downloadOffsetHours),
-                    sources: downloadSources,
-                    laniaSync: integrationsLaniaSync,
-                  }),
+              smartDownloadEnabled,
+              smartDownloadSubtitle,
+              smartDownloadPreferBaha,
+              smartDownloadWindowHours,
+              smartDownloadTimeoutMinutes,
+              isMonitoring,
+              needDownloadCc,
+              notifyMissing,
+              notifyPublish,
+              downloadOffsetHours:
+                (downloadOffsetType === 'advance' ? 1 : -1) *
+                (downloadOffsetDays * 24 + downloadOffsetHours),
+              sources: downloadSources,
+              laniaSync: integrationsLaniaSync,
             },
           },
         });
@@ -487,7 +483,7 @@ export function useSeasonPage(id: number) {
   const values = useMemo(
     () => ({
       id,
-      movie: initialValues?.animeType === 'MOVIE',
+      seasonType: initialValues?.seasonType,
       episodes,
       reloadConfig,
       reloadEpisodes,
@@ -503,7 +499,7 @@ export function useSeasonPage(id: number) {
       updateTouched,
     }),
     [
-      initialValues?.animeType,
+      initialValues?.seasonType,
       id,
       episodes,
       reloadConfig,

@@ -151,13 +151,15 @@ it('重置还原下载源列表并清除嵌套字段的修改和校验状态', a
   expect(page.values.modified).toBe(false);
 });
 
-it('编辑剧场版标题时保留下载源并省略隐藏的下载和通知设置', async () => {
+it('编辑剧场版标题时保留下载源及隐藏的下载和通知设置', async () => {
   const source = { id: 10, pattern: '%旧来源%', offset: 2 };
   mockQuery.mockResolvedValue({
     data: {
       seasonById: {
         ...response([]).data.seasonById,
-        animeType: 'MOVIE',
+        seasonType: 'MOVIE',
+        notifyPublish: true,
+        notifyMissing: false,
         downloadOffsetHours: -25,
         downloadSourcesBySeasonId: { edges: [{ node: source }] },
       },
@@ -167,16 +169,16 @@ it('编辑剧场版标题时保留下载源并省略隐藏的下载和通知设�
     ReactDOM.render(<Harness />, container);
   });
   await act(async () => {
-    await page.values.submit({ title: '新片名' } as FormValues);
+    await page.values.submit({
+      ...page.initialValues,
+      title: '新片名',
+    } as FormValues);
   });
   const patch = mockMutate.mock.calls[0][0].variables.patch;
   expect(patch).toMatchObject({ title: '新片名', sources: [source] });
-  for (const key of [
-    'downloadOffsetHours',
-    'notifyMissing',
-    'notifyPublish',
-    'isMonitoring',
-  ]) {
-    expect(patch).not.toHaveProperty(key);
-  }
+  expect(patch).toMatchObject({
+    downloadOffsetHours: -25,
+    notifyPublish: true,
+    notifyMissing: false,
+  });
 });

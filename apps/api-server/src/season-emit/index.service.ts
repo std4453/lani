@@ -71,7 +71,7 @@ export class SeasonEmitService {
     const episodes = await this.prisma.episode.findMany({
       where: {
         seasonId,
-        season: { animeType: 'TV' },
+        season: { seasonType: 'TV' },
         currentVersionId: { not: null },
       },
       include: {
@@ -105,10 +105,7 @@ export class SeasonEmitService {
       `Writing metadata for season #${season.id} (${season.title})`,
     );
 
-    const directory =
-      season.animeType === 'MOVIE' && season.publishedMovieVersionId
-        ? getSeasonDirectory(season)
-        : intendedDirectory(season);
+    const directory = intendedDirectory(season);
     const oldDirectory = getSeasonDirectory(season);
     const renamed = oldDirectory !== directory;
     // 改名由季度媒体服务在检查历史登记后预留目录。
@@ -136,7 +133,7 @@ export class SeasonEmitService {
         !(await this.ownsDirectory(
           target,
           season.id,
-          season.animeType === 'MOVIE',
+          season.seasonType === 'MOVIE',
         ))
       ) {
         throw new Error('目标季度目录已存在，无法写入');
@@ -172,7 +169,7 @@ export class SeasonEmitService {
     this.logger.verbose(
       `Writing .nfo file for season #${season.id} (${season.title})...`,
     );
-    const rootType = season.animeType === 'MOVIE' ? 'movie' : 'tvshow';
+    const rootType = season.seasonType === 'MOVIE' ? 'movie' : 'tvshow';
     const library = mapPath(
       config.jellyfin.pathMapping,
       season.jellyfinFolder.location,
@@ -232,7 +229,6 @@ export class SeasonEmitService {
       data: {
         lastWriteToDisk: new Date(),
         lastWriteTitle: season.title,
-        ...(renamed ? { jellyfinId: '' } : {}),
       },
     });
   }

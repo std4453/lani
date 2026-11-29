@@ -59,8 +59,8 @@ export class ImportFileAtom extends BatchableEpisodeAtom {
     );
     const targetPath = path.join(
       resolveSeasonPath(seasonRoot, getSeasonDirectory(episode.season)),
-      episode.season.animeType === 'MOVIE'
-        ? getSeasonDirectory(episode.season) + path.extname(importPath)
+      episode.season.seasonType === 'MOVIE'
+        ? 'movie' + path.extname(importPath)
         : path.join(
             `Season ${mediaSeason}`,
             `Episode - S${String(mediaSeason).padStart(2, '0')}E${index

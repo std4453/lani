@@ -1,6 +1,7 @@
 import { atomTypes, WorkflowSummary, WorkflowStatus } from '@lani/workflow';
 import {
   EpisodeStatusFieldsFragment,
+  SeasonType,
   TaskSummaryFieldsFragment,
   TaskType,
 } from '@/generated/types';
@@ -112,4 +113,34 @@ it('媒体可用优先，无任务时继续按放送时间判断', () => {
   expect(
     calcEpisodeStatus({ ...empty, airTime: '2000-01-01T00:00:00Z' }).status,
   ).toBe('RESOURCE_MISSING');
+});
+
+it('仅将剧场版中已有版本且与当前电影版本不同的剧集显示为已下载', () => {
+  const base = {
+    ...episode(null),
+    currentVersionId: 3,
+    jellyfinEpisodeId: 'play',
+  };
+  for (const currentMovieVersionId of [null, 4, 3]) {
+    const seasonBySeasonId = {
+      seasonType: SeasonType.Movie,
+      currentMovieVersionId,
+    };
+    expect(calcEpisodeStatus({ ...base, seasonBySeasonId }).status).toBe(
+      currentMovieVersionId === 3 ? 'AVAILABLE' : 'DOWNLOADED',
+    );
+    expect(
+      calcEpisodeStatus({ ...base, currentVersionId: null, seasonBySeasonId })
+        .status,
+    ).toBe('AVAILABLE');
+    expect(
+      calcEpisodeStatus({
+        ...base,
+        seasonBySeasonId: { ...seasonBySeasonId, seasonType: SeasonType.Tv },
+      }).status,
+    ).toBe('AVAILABLE');
+  }
+  expect(EPISODE_STATUS_TAGS.DOWNLOADED.color).toBe(
+    EPISODE_STATUS_TAGS.AVAILABLE.color,
+  );
 });

@@ -9,7 +9,11 @@ fragment taskStatusFields on Task {
 }
 
 fragment episodeStatusFields on Episode {
-  isReplaced
+  currentVersionId
+  seasonBySeasonId {
+    seasonType
+    currentMovieVersionId
+  }
   jellyfinEpisodeId
   airTime
   id

@@ -25,9 +25,6 @@ BEGIN
   INSERT INTO episodes(season_id,index,title,air_time) VALUES(s.id,1,'legacy',now()-interval '1 day');
   INSERT INTO episodes(season_id,episode_type,episode_number,title,air_time) VALUES(s.id,'EPISODE',1.5,'fractional',now()-interval '1 day') RETURNING id INTO ordinary;
   INSERT INTO episodes(season_id,episode_type,episode_number,title,air_time,jellyfin_episode_id) VALUES(s.id,'SP',1,'special',now()-interval '1 day','available-special') RETURNING id INTO special;
-  ASSERT (SELECT count(*) FROM seasons_main_episodes(s)) = 2;
-  ASSERT (SELECT count(*) FROM seasons_main_episodes(s) WHERE jellyfin_episode_id IS NOT NULL) = 0;
-  ASSERT (seasons_latest_main_episode(s,now())).id = ordinary;
   ASSERT (SELECT numbering->>'number' FROM (SELECT episodes_numbering(e) numbering FROM episodes e WHERE id=ordinary) x)::numeric = 1.5;
 END $$;
 ROLLBACK;

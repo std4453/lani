@@ -38,6 +38,7 @@ export class JellyfinSyncService implements OnApplicationBootstrap {
         ];
       },
     );
+    this.logger.verbose(`Got ${folders.length} supported Jellyfin folders`);
     const results = await this.prisma.$transaction([
       this.prisma.jellyfinFolder.findMany(),
       // 由于数据库侧设置 ON DELETE NO ACTION，如果这里试图删除用到的folder，会报错

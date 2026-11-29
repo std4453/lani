@@ -1,5 +1,5 @@
 fragment cardSeasonFields on Season {
-  animeType
+  seasonType
   id
   title
   isMonitoring
@@ -7,7 +7,9 @@ fragment cardSeasonFields on Season {
     id
     downloadPath(thumbnail: true)
   }
-  mainEpisodes {
+  mainEpisodes: episodesBySeasonId(
+    filter: { episodeType: { in: [EPISODE, MOVIE] } }
+  ) {
     edges {
       node {
         title
@@ -18,7 +20,12 @@ fragment cardSeasonFields on Season {
   }
 }
 
-query ListSeasonCards($offset: Int!, $first: Int!, $filter: SeasonFilter, $orderBy: [SeasonsOrderBy!] = [ID_DESC]) {
+query ListSeasonCards(
+  $offset: Int!
+  $first: Int!
+  $filter: SeasonFilter
+  $orderBy: [SeasonsOrderBy!] = [ID_DESC]
+) {
   allSeasons(
     offset: $offset
     first: $first
@@ -34,8 +41,23 @@ query ListSeasonCards($offset: Int!, $first: Int!, $filter: SeasonFilter, $order
   }
 }
 
+fragment latestSeasonEpisode on Season {
+  latestEpisodes: episodesBySeasonId(
+    first: 1
+    orderBy: ID_DESC
+    filter: {
+      episodeType: { in: [EPISODE, MOVIE] }
+      airTime: { lessThanOrEqualTo: $now }
+    }
+  ) {
+    nodes {
+      ...episodeStatusFields
+    }
+  }
+}
+
 fragment listSeasonsFields on Season {
-  animeType
+  seasonType
   bangumiId
   airTime
   weekday
@@ -48,29 +70,31 @@ fragment listSeasonsFields on Season {
   bilibiliThmId
   bilibiliMainlandId
   jellyfinId
-  allEpisodes: mainEpisodes {
-    totalCount
-  }
-  airedEpisodes: mainEpisodes(
-    filter: { airTime: { lessThanOrEqualTo: $now } }
+  allEpisodes: episodesBySeasonId(
+    filter: { episodeType: { in: [EPISODE, MOVIE] } }
   ) {
     totalCount
   }
-  availableEpisodes: mainEpisodes(
-    filter: { jellyfinEpisodeId: { isNull: false } }
-  ) {
-    totalCount
-  }
-  firstEpisode: mainEpisodes(first: 1) {
-    edges {
-      node {
-        airTime
-      }
+  airedEpisodes: episodesBySeasonId(
+    filter: {
+      episodeType: { in: [EPISODE, MOVIE] }
+      airTime: { lessThanOrEqualTo: $now }
     }
+  ) {
+    totalCount
   }
-  nextEpisode: mainEpisodes(
+  availableEpisodes: episodesBySeasonId(
+    filter: {
+      episodeType: { in: [EPISODE, MOVIE] }
+      jellyfinEpisodeId: { isNull: false }
+    }
+  ) {
+    totalCount
+  }
+  firstEpisode: episodesBySeasonId(
     first: 1
-    filter: { airTime: { greaterThanOrEqualTo: $now } }
+    orderBy: AIR_TIME_ASC
+    filter: { episodeType: { in: [EPISODE, MOVIE] } }
   ) {
     edges {
       node {
@@ -78,9 +102,21 @@ fragment listSeasonsFields on Season {
       }
     }
   }
-  latestEpisode: latestMainEpisode(atTime: $now) {
-    ...episodeStatusFields
+  nextEpisode: episodesBySeasonId(
+    orderBy: AIR_TIME_ASC
+    first: 1
+    filter: {
+      episodeType: { in: [EPISODE, MOVIE] }
+      airTime: { greaterThanOrEqualTo: $now }
+    }
+  ) {
+    edges {
+      node {
+        airTime
+      }
+    }
   }
+  ...latestSeasonEpisode
 }
 
 query ListSeasons(
@@ -153,9 +189,7 @@ query GetSeasonsStatus($seasonIds: [Int!]!, $now: Datetime!) {
     edges {
       node {
         id
-        latestEpisode: latestMainEpisode(atTime: $now) {
-          ...episodeStatusFields
-        }
+        ...latestSeasonEpisode
       }
     }
   }

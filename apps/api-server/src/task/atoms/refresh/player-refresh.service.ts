@@ -9,11 +9,8 @@ import {
   MetadataRefreshMode,
   TvShowsService,
 } from '@/api/jellyfin';
-import { libraryItems } from '@/season-jellyfin/library-items';
 import config from '@/config';
 import { BatchQueue, QueueEntry } from './batch-queue';
-import { mapPath } from '@/utils/path';
-import path from 'path';
 interface PlayerRequest {
   seriesId: string;
   movie?: boolean;
@@ -93,7 +90,12 @@ export class PlayerRefreshService extends BatchQueue<
         if (![...group].some(([id, entry]) => this.entries.get(id) === entry))
           continue;
         const { Items } = movie
-          ? { Items: await libraryItems(seriesId, BaseItemKind.MOVIE) }
+          ? {
+              Items: await JellyfinHelp.libraryItems(
+                seriesId,
+                BaseItemKind.MOVIE,
+              ),
+            }
           : await TvShowsService.getEpisodes(
               seriesId,
               config.jellyfin.dummyUserId,
@@ -107,9 +109,7 @@ export class PlayerRefreshService extends BatchQueue<
               (movie ||
                 (item.IndexNumber === index &&
                   item.ParentIndexNumber === season)) &&
-              !!item.Path &&
-              path.resolve(mapPath(config.jellyfin.pathMapping, item.Path)) ===
-                path.resolve(filePath),
+              JellyfinHelp.matchesFile(item, filePath),
           );
           if (episode?.Id)
             this.settle(id, entry, { jellyfinEpisodeId: episode.Id });

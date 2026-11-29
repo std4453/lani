@@ -3,7 +3,7 @@ import { Season } from '@lani/db';
 import { movieYear } from './season-directory';
 
 export function seasonNfo({
-  animeType,
+  seasonType,
   premiereDate,
   title,
   description,
@@ -15,7 +15,7 @@ export function seasonNfo({
   yearAndSemester,
 }: Season) {
   const year =
-    animeType === 'MOVIE'
+    seasonType === 'MOVIE'
       ? movieYear({ premiereDate, yearAndSemester })
       : yearAndSemester?.substring(0, 4);
   return {

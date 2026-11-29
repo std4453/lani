@@ -210,7 +210,7 @@ const url = process.env.LANI_LIFECYCLE_TEST_DATABASE_URL;
       const movie = await db.season.create({
         data: {
           title: root,
-          animeType: 'MOVIE',
+          seasonType: 'MOVIE',
           directory: '电影',
           tags: [],
           aliases: [],
@@ -218,10 +218,6 @@ const url = process.env.LANI_LIFECYCLE_TEST_DATABASE_URL;
         },
       });
       try {
-        expect([movie.notifyMissing, movie.notifyPublish]).toEqual([
-          false,
-          false,
-        ]);
         const main = await db.episode.create({
           data: { seasonId: movie.id, episodeType: 'MOVIE' },
         });
@@ -263,17 +259,18 @@ const url = process.env.LANI_LIFECYCLE_TEST_DATABASE_URL;
         });
         expect(
           (await db.season.findUnique({ where: { id: movie.id } }))
-            ?.publishedMovieVersionId,
+            ?.currentMovieVersionId,
         ).toBe(first);
         await pool.publish(second, context());
-        const state = await db.$queryRaw<
-          Array<{ replaced: boolean; playable: string | null }>
-        >`
-        SELECT episodes_is_replaced(e) AS replaced, jellyfin_episode_id AS playable
-        FROM episodes e WHERE season_id = ${movie.id} ORDER BY id`;
-        expect(state).toEqual([
-          { replaced: true, playable: null },
-          { replaced: false, playable: null },
+        expect(
+          await db.episode.findMany({
+            where: { seasonId: movie.id },
+            orderBy: { id: 'asc' },
+            select: { currentVersionId: true, jellyfinEpisodeId: true },
+          }),
+        ).toEqual([
+          { currentVersionId: first, jellyfinEpisodeId: null },
+          { currentVersionId: second, jellyfinEpisodeId: null },
         ]);
         expect(
           (await db.episode.findUnique({ where: { id: main.id } }))
@@ -281,17 +278,11 @@ const url = process.env.LANI_LIFECYCLE_TEST_DATABASE_URL;
         ).toBe(first);
         expect(
           (await db.season.findUnique({ where: { id: movie.id } }))
-            ?.publishedMovieVersionId,
+            ?.currentMovieVersionId,
         ).toBe(second);
         expect(
           await identity(path.join(root, '电影', 'Episode.ass')),
         ).toBeUndefined();
-        await expect(
-          db.season.update({
-            where: { id: movie.id },
-            data: { animeType: 'TV' },
-          }),
-        ).rejects.toThrow();
       } finally {
         await db.episode.updateMany({
           where: { seasonId: movie.id },

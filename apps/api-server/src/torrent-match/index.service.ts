@@ -132,7 +132,7 @@ export class TorrentMatchService
   private async observe() {
     // 单次查询读取季度目录，数据库写入路径无需逐一挂事件。
     const rows = await this.prisma.season.findMany({
-      where: { animeType: 'TV' },
+      where: { seasonType: 'TV' },
       select: catalogSelect,
     });
     const desired = snapshot(rows);
@@ -273,7 +273,7 @@ export class TorrentMatchService
         // 乐观核对目录，已观察到变化时交回队列等待新快照。
         const live = snapshot(
           await tx.season.findMany({
-            where: { animeType: 'TV' },
+            where: { seasonType: 'TV' },
             select: catalogSelect,
           }),
         );

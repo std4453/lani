@@ -44,7 +44,7 @@ import {
   Typography,
 } from 'antd';
 import dayjs from 'dayjs';
-import { createContext, useContext, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import Section from '../../components/section';
 import {
   Episode,
@@ -58,10 +58,6 @@ import styles from './index.module.less';
 const fixedColumnWidths = { index: 80, status: 120, jellyfin: 96 };
 const minTableWidth = 900;
 
-const EpisodesStatusContext = createContext<
-  Record<number, EpisodeStatusFields> | undefined
->(undefined);
-
 export function EpisodeStatusTag({
   episode,
   openEpisodeDetails,
@@ -69,16 +65,13 @@ export function EpisodeStatusTag({
   episode: Episode;
   openEpisodeDetails: ReturnType<typeof useEpisodeDetailsDialog>[2];
 }) {
-  const episodesStatus = useContext(EpisodesStatusContext);
-  const mergedEpisode = { ...episode, ...episodesStatus?.[episode.id] };
-
   return (
     <div>
       <DownloadStatusTag
-        status={mergedEpisode.taskStatus}
-        label={mergedEpisode.taskLabel}
-        taskId={mergedEpisode.taskId}
-        taskType={mergedEpisode.taskType}
+        status={episode.taskStatus}
+        label={episode.taskLabel}
+        taskId={episode.taskId}
+        taskType={episode.taskType}
         openTaskDetails={({ taskId }) =>
           openEpisodeDetails({ episodeId: episode.id, taskId })
         }
@@ -401,12 +394,13 @@ export default function Episodes() {
   const {
     id,
     episodes,
-    movie,
+    seasonType,
     formRef,
     syncEpisodes,
     episodesLastSync,
     reloadEpisodes,
   } = useSeasonPageContext();
+  const movie = seasonType === 'MOVIE';
 
   const [downloadMagnetDialog, , openDownloadMagnet] =
     useManualDownloadMagnetDialog();
@@ -551,15 +545,6 @@ export default function Episodes() {
         ]}
         width="sm"
       />
-      {movie && !episodes.some((e) => e.numbering?.type === 'movie') && (
-        <FormDependency<FormValues> name={['episodesSource']}>
-          {({ episodesSource }) =>
-            episodesSource === MetadataSource.BgmCn ? (
-              <Alert type="info" message="Bangumi 暂无本篇章节" showIcon />
-            ) : null
-          }
-        </FormDependency>
-      )}
       <Form.Item label="批量操作" {...formItemProps}>
         <div className={styles.actions}>
           <Button
@@ -577,7 +562,7 @@ export default function Episodes() {
               });
             }}
           >
-            {movie ? '导入…' : '批量导入…'}
+            {movie ? '从文件导入…' : '批量导入…'}
           </Button>
           <Button
             onClick={() => {
@@ -596,25 +581,23 @@ export default function Episodes() {
           </Button>
         </div>
       </Form.Item>
-      <EpisodesStatusContext.Provider value={episodesStatus}>
-        <div ref={tableRef} className={styles.table}>
-          <ProTable<Episode>
-            columns={columns}
-            dataSource={episodes.map((e) => ({
-              ...e,
-              ...episodesStatus?.[e.id],
-            }))}
-            rowKey="id"
-            pagination={false}
-            toolBarRender={false}
-            search={false}
-            defaultSize="middle"
-            tableLayout="fixed"
-            scroll={{ x: minTableWidth }}
-            actionRef={ref}
-          />
-        </div>
-      </EpisodesStatusContext.Provider>
+      <div ref={tableRef} className={styles.table}>
+        <ProTable<Episode>
+          columns={columns}
+          dataSource={episodes.map((e) => ({
+            ...e,
+            ...episodesStatus?.[e.id],
+          }))}
+          rowKey="id"
+          pagination={false}
+          toolBarRender={false}
+          search={false}
+          defaultSize="middle"
+          tableLayout="fixed"
+          scroll={{ x: minTableWidth }}
+          actionRef={ref}
+        />
+      </div>
       {downloadMagnetDialog}
       {episodeDetailsDiglog}
       {taskDetailsDialog}

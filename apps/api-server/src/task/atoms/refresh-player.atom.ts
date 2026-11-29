@@ -27,7 +27,7 @@ export class RefreshPlayerAtom extends BatchableEpisodeAtom {
       where: { id: episodeId },
       include: { season: { include: { jellyfinFolder: true } } },
     });
-    const movie = episode.season.animeType === 'MOVIE';
+    const movie = episode.season.seasonType === 'MOVIE';
     const jellyfinSeriesId = movie
       ? episode.season.jellyfinFolder.jellyfinId
       : episode.season.jellyfinId;

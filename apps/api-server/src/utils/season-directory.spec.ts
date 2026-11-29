@@ -45,15 +45,22 @@ it('rejects historical paths escaping or deleting the library root', () => {
   expect(resolveSeasonPath('/media/library', 'A/B')).toBe('/media/library/A/B');
 });
 
-it('电影目录和 NFO 优先使用上映年份，保留电视条目的季度年份', () => {
+it('电影目录沿用标题，NFO 优先使用上映年份，保留电视条目的季度年份', () => {
   const movie = {
     title: '作品',
-    animeType: 'MOVIE',
+    seasonType: 'MOVIE',
     premiereDate: '2026-01-02',
     yearAndSemester: '202504',
   } as Season;
-  expect(getSeasonDirectory(movie)).toBe('作品 (2026)');
+  expect(getSeasonDirectory(movie)).toBe('作品');
+  expect(
+    getSeasonDirectory({
+      ...movie,
+      premiereDate: null,
+      yearAndSemester: '202704',
+    }),
+  ).toBe('作品');
   expect(seasonNfo(movie).year).toEqual(['2026']);
   expect(seasonNfo({ ...movie, premiereDate: null }).year).toEqual(['2025']);
-  expect(seasonNfo({ ...movie, animeType: 'TV' }).year).toEqual(['2025']);
+  expect(seasonNfo({ ...movie, seasonType: 'TV' }).year).toEqual(['2025']);
 });

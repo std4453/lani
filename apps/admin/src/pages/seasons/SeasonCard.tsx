@@ -53,14 +53,14 @@ export default function SeasonCard({
           >
             <Badge
               status={
-                season.animeType === 'MOVIE'
+                season.seasonType === 'MOVIE'
                   ? 'warning'
                   : season.isMonitoring
                   ? 'success'
                   : 'default'
               }
               text={
-                season.animeType === 'MOVIE'
+                season.seasonType === 'MOVIE'
                   ? '剧场版'
                   : season.isMonitoring
                   ? '追番中'

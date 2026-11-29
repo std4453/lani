@@ -70,8 +70,10 @@ export default function SeasonPage() {
           <Header ref={setHeaderExtraEl} />
           <Connections />
           <Metadata />
-          {!values.movie && <DownloadSources />}
-          {!values.movie && <Notifications />}
+          <div hidden={values.seasonType === 'MOVIE'}>
+            <DownloadSources />
+            <Notifications />
+          </div>
           <Episodes />
           <div style={{ height: 80 }} />
         </ProForm>

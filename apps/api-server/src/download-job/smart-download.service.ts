@@ -73,7 +73,7 @@ export class SmartDownloadService {
     });
     if (
       !season?.smartDownloadEnabled ||
-      season.animeType === 'MOVIE' ||
+      season.seasonType === 'MOVIE' ||
       !season.jellyfinId
     )
       return null;
@@ -129,7 +129,7 @@ export class SmartDownloadService {
     const started = Date.now();
     const seasons = await this.prisma.season.findMany({
       where: {
-        animeType: 'TV',
+        seasonType: 'TV',
         smartDownloadEnabled: true,
         jellyfinId: { not: '' },
       },

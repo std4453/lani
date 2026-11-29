@@ -20,7 +20,7 @@ export async function checkPublication(
     where: { id: input.episodeId },
     include: { season: { include: { jellyfinFolder: true } } },
   });
-  const movie = episode?.season?.animeType === 'MOVIE';
+  const movie = episode?.season?.seasonType === 'MOVIE';
   if (movie)
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(14522, ${episode.seasonId})::text`;
   const imported = workflow.steps.find(
@@ -33,13 +33,13 @@ export async function checkPublication(
     const currentSeason = movie
       ? await tx.season.findUnique({
           where: { id: episode.seasonId },
-          select: { publishedMovieVersionId: true },
+          select: { currentMovieVersionId: true },
         })
       : null;
     if (
       episode?.currentVersionId !== imported.mediaVersionId ||
       (movie &&
-        currentSeason?.publishedMovieVersionId !== imported.mediaVersionId)
+        currentSeason?.currentMovieVersionId !== imported.mediaVersionId)
     )
       throw new Error('剧集当前媒体版本已变化');
     const files = await tx.episodeVersionFile.findMany({
@@ -92,6 +92,7 @@ export async function checkPublication(
     throw new Error(
       '同一剧集的其他任务正在发布，或发布失败后尚未处理，无法继续',
     );
+  return movie ? episode.seasonId : undefined;
 }
 
 /** 竞争检查与占用标记在同一个持有剧集锁的事务中提交。 */
@@ -110,12 +111,15 @@ export async function claimEpisodePublication(
 export async function completeEpisodePublication(
   id: number,
   context: AtomContext,
-  publish: (transaction: AtomTransaction) => Promise<void>,
+  publish: (
+    transaction: AtomTransaction,
+    movieSeasonId?: number,
+  ) => Promise<void>,
 ): Promise<'published' | 'already-published'> {
   return context.transaction(async (transaction) => {
     const { workflow, saveCheckpoint } = transaction;
-    await checkPublication(id, transaction, true);
-    await publish(transaction);
+    const movieSeasonId = await checkPublication(id, transaction, true);
+    await publish(transaction, movieSeasonId);
     if (currentStep(workflow).checkpoint.episodePublished)
       return 'already-published';
     await saveCheckpoint({ publicationClaimed: true, episodePublished: true });

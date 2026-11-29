@@ -25,7 +25,7 @@ export function sanitizeSeasonDirectory(title: string): string {
 
 type DirectoryState = {
   title: string;
-  animeType?: string;
+  seasonType?: string;
   premiereDate?: string | null;
   yearAndSemester?: string;
   directory: string | null;
@@ -40,12 +40,7 @@ export function movieYear(
 }
 
 export function intendedDirectory(season: DirectoryState): string {
-  const year = movieYear(season);
-  return sanitizeSeasonDirectory(
-    season.animeType === 'MOVIE' && year
-      ? `${season.title} (${year})`
-      : season.title,
-  );
+  return sanitizeSeasonDirectory(season.title);
 }
 
 // 未同步的旧季度继续使用历史位置，避免部署时隐式移动媒体。

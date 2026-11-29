@@ -71,10 +71,10 @@ model Image {
   @@map("images")
 }
 
-enum AnimeType {
+enum SeasonType {
   TV
   MOVIE
-  @@map("anime_type")
+  @@map("season_type")
 }
 
 enum LibraryType {
@@ -85,9 +85,9 @@ enum LibraryType {
 }
 
 model Season {
-  animeType AnimeType @default(TV) @map("anime_type")
-  publishedMovieVersionId Int? @unique @map("published_movie_version_id")
-  publishedMovieVersion EpisodeVersion? @relation(fields: [publishedMovieVersionId], references: [id], onDelete: SetNull)
+  seasonType SeasonType @default(TV) @map("season_type")
+  currentMovieVersionId Int? @unique @map("current_movie_version_id")
+  currentMovieVersion EpisodeVersion? @relation(fields: [currentMovieVersionId], references: [id], onDelete: SetNull)
   id        Int     @id @default(autoincrement())
   title     String  @unique @default("")
   directory String?
@@ -440,7 +440,7 @@ model EpisodeVersion {
   registrationKey    String @unique @map("registration_key")
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   episode            Episode @relation("EpisodeVersions", fields: [episodeId], references: [id], onDelete: Restrict)
-  publishedMovie      Season?
+  currentMovie      Season?
   currentEpisode     Episode? @relation("CurrentEpisodeVersion")
   files              EpisodeVersionFile[]
 

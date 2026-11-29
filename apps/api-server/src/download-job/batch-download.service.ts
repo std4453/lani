@@ -98,7 +98,7 @@ export class BatchDownloadService {
     try {
       const id = await this.tasks.creationTransaction(async (tx) => {
         const episodes = await tx.episode.findMany({
-          include: { season: { select: { animeType: true } } },
+          include: { season: { select: { seasonType: true } } },
           where: {
             id: { in: entries.map((entry) => entry.episodeId) },
             seasonId,
@@ -106,7 +106,7 @@ export class BatchDownloadService {
         });
         if (episodes.length !== entries.length)
           throw new LaniError('部分剧集不存在或不属于当前季度');
-        if (episodes.length > 1 && episodes[0].season?.animeType === 'MOVIE')
+        if (episodes.length > 1 && episodes[0].season?.seasonType === 'MOVIE')
           throw new LaniError('剧场版每次只能下载一个视频，请删除多余视频');
         const task = await createEpisodeTask(
           this.tasks,

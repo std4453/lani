@@ -3,10 +3,10 @@
   "algorithmVersion": 3,
   "images": {
     "admin": {
-      "fingerprint": "9aa8c1dcb2834205847b091389cea54aacb057bcb04352787c7bcf86bddd45a7"
+      "fingerprint": "843d19660d49dbd27343dda8238843929a22cbe6131d1cfa7b006a96a1847b85"
     },
     "api-server": {
-      "fingerprint": "3b618be895d7042fe0fa63c364b53c441113302214eeeef2c8dd43f0981b4191"
+      "fingerprint": "39a7427fe6522380d32ac1fc3abf3346af1b34622bdf6cff000277ffd0d97955"
     },
     "data-server": {
       "fingerprint": "af7fcd2d04bde0aea88e006b2ae28c0ac7f3b693588c4922c7f6ec544f639b5b"
@@ -15,7 +15,7 @@
       "fingerprint": "cfae54dd8385efd12978b8d583c3e2d60f03613ffa2c42565d5d7b74d09d32f9"
     },
     "db": {
-      "fingerprint": "0c953cdbf4f1b71520a218f43fb62650f91f82aad8145b7aa63da4fe4e66a740"
+      "fingerprint": "e51ca7d0ca9bced4e49bd477de7a5bda1364fb9cc8d5af072404ee116560b0df"
     },
     "anime-matcher": {
       "fingerprint": "cbab55c175c59a2e15393d93dd50e88e8d86a4ce6bec2ed7c51ce9a5d5798620"

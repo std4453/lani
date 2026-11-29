@@ -252,13 +252,13 @@ export class MediaPool {
         }
         await this.db.$transaction(async (tx) => {
           await lockEpisode(tx, input.episodeId);
-          if (version.episode.season.animeType === 'MOVIE') {
+          if (version.episode.season.seasonType === 'MOVIE') {
             const claimed = await tx.season.updateMany({
               where: {
                 id: version.episode.seasonId,
-                publishedMovieVersionId: null,
+                currentMovieVersionId: null,
               },
-              data: { publishedMovieVersionId: versionId },
+              data: { currentMovieVersionId: versionId, jellyfinId: '' },
             });
             if (!claimed.count)
               throw new Error('剧场版已有发布版本，不能重复回填');
@@ -308,9 +308,9 @@ export class MediaPool {
       await context.assertActive();
       const next = await this.version(versionId);
       const episode = next.episode;
-      const movie = episode.season.animeType === 'MOVIE';
+      const movie = episode.season.seasonType === 'MOVIE';
       const publishedId = movie
-        ? episode.season.publishedMovieVersionId
+        ? episode.season.currentMovieVersionId
         : episode.currentVersionId;
       const old =
         publishedId === versionId
@@ -389,9 +389,9 @@ export class MediaPool {
             const updated = await tx.season.updateMany({
               where: {
                 id: episode.seasonId,
-                publishedMovieVersionId: publishedId,
+                currentMovieVersionId: publishedId,
               },
-              data: { publishedMovieVersionId: versionId },
+              data: { currentMovieVersionId: versionId, jellyfinId: '' },
             });
             if (!updated.count) throw new Error('剧场版当前版本已变化');
             if (old && old.episodeId !== next.episodeId)

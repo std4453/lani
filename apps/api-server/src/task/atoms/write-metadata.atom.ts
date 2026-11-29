@@ -37,7 +37,7 @@ export class WriteMetadataAtom extends BatchableEpisodeAtom {
       where: { id: episodeId },
       include: { season: true },
     });
-    const movie = episode.season?.animeType === 'MOVIE';
+    const movie = episode.season?.seasonType === 'MOVIE';
     const rootType = movie ? 'movie' : 'episodedetails';
     const nfoPath = movie
       ? path.join(path.dirname(filePath), 'movie.nfo')

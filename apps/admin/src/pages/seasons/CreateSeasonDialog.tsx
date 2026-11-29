@@ -1,5 +1,5 @@
 import {
-  AnimeType,
+  SeasonType,
   CreateSeasonDocument,
   WriteSeasonMetadataDocument,
 } from '@/generated/types';
@@ -28,7 +28,7 @@ export default function CreateSeasonDialog({
 }: DialogProps<void, { id: number }>) {
   const client = useApolloClient();
 
-  const [animeType, setAnimeType] = useState(AnimeType.Tv);
+  const [seasonType, setSeasonType] = useState(SeasonType.Tv);
   const [title, setTitle] = useState('');
 
   const { folderId, foldersSelectProps } = useJellyfinFolders(visible);
@@ -46,7 +46,11 @@ export default function CreateSeasonDialog({
         mutation: CreateSeasonDocument,
         variables: {
           season: {
-            animeType,
+            seasonType,
+            ...(seasonType === SeasonType.Movie && {
+              notifyMissing: false,
+              notifyPublish: false,
+            }),
             title,
             jellyfinFolderId: folderId,
             tags: [],
@@ -95,12 +99,12 @@ export default function CreateSeasonDialog({
       <Form layout={mobile ? 'vertical' : 'horizontal'}>
         <Form.Item label="类型" required>
           <Radio.Group
-            value={animeType}
-            onChange={(event) => setAnimeType(event.target.value)}
+            value={seasonType}
+            onChange={(event) => setSeasonType(event.target.value)}
             buttonStyle="solid"
           >
-            <Radio.Button value={AnimeType.Tv}>TV</Radio.Button>
-            <Radio.Button value={AnimeType.Movie}>剧场版</Radio.Button>
+            <Radio.Button value={SeasonType.Tv}>TV</Radio.Button>
+            <Radio.Button value={SeasonType.Movie}>剧场版</Radio.Button>
           </Radio.Group>
         </Form.Item>
         <Form.Item label="标题" tooltip="可修改，不能和其他季度重名" required>
