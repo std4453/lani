@@ -39,7 +39,7 @@ const list = LibraryStructureService.getVirtualFolders as jest.Mock;
 
 it('获取同步锁后再读取目录，重复同步不写入', async () => {
   const { tx, service } = setup();
-  list.mockResolvedValue([remote, remote]);
+  list.mockClear().mockResolvedValue([]);
   let release!: () => void;
   const lock = new Promise<void>((resolve) => {
     release = resolve;
@@ -48,7 +48,10 @@ it('获取同步锁后再读取目录，重复同步不写入', async () => {
   const sync = service.syncJellyfinFolders();
   await new Promise<void>((resolve) => setImmediate(resolve));
   expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+  expect(list).not.toHaveBeenCalled();
   expect(tx.jellyfinFolder.findMany).not.toHaveBeenCalled();
+  // 等锁期间远端已新增此目录，较旧的空列表不能删除它。
+  list.mockResolvedValue([remote, remote]);
   release();
   await sync;
   expect(tx.jellyfinFolder.findMany).toHaveBeenCalledTimes(1);

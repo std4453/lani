@@ -20,6 +20,62 @@ export class JellyfinSyncService implements OnApplicationBootstrap {
   async syncJellyfinFolders() {
     this.logger.log('Syncing jellyfin folders...');
 
+    const { beforeCount, afterCount } = await this.prisma.$transaction(
+      async (tx) => {
+        await acquireAdvisoryTransactionLock(
+          tx,
+          AdvisoryLockNamespace.JellyfinFolderSync,
+          1,
+        );
+        // 锁内读取远端快照，避免较早发起的同步用旧列表删除新目录。
+        const incoming = await this.readFolders();
+        const afterCount = incoming.size;
+        this.logger.verbose(`Got ${afterCount} supported Jellyfin folders`);
+        const existing = await tx.jellyfinFolder.findMany();
+        const removed: number[] = [];
+        for (const row of existing) {
+          const folder = incoming.get(row.jellyfinId);
+          if (!folder) {
+            removed.push(row.id);
+            continue;
+          }
+          incoming.delete(row.jellyfinId);
+          const { name, location, libraryType } = folder;
+          if (
+            name !== row.name ||
+            location !== row.location ||
+            libraryType !== row.libraryType
+          ) {
+            await tx.jellyfinFolder.update({
+              where: { id: row.id },
+              data: { name, location, libraryType },
+            });
+          }
+        }
+        if (removed.length) {
+          // 外键保护仍有作品引用的目录，删除失败时整次同步回滚。
+          await tx.jellyfinFolder.deleteMany({
+            where: { id: { in: removed } },
+          });
+        }
+        if (incoming.size) {
+          await tx.jellyfinFolder.createMany({
+            data: [...incoming.values()],
+            skipDuplicates: true,
+          });
+        }
+        return { beforeCount: existing.length, afterCount };
+      },
+      { timeout: 30_000 },
+    );
+    this.logger.log(
+      `Synced jellyfin folders: ${beforeCount} folder(s) -> ${afterCount} folder(s)`,
+    );
+
+    return 'ok';
+  }
+
+  private async readFolders() {
     const folders = await LibraryStructureService.getVirtualFolders();
     const incoming = new Map<
       string,
@@ -37,52 +93,7 @@ export class JellyfinSyncService implements OnApplicationBootstrap {
         location,
       });
     }
-    const afterCount = incoming.size;
-    this.logger.verbose(`Got ${afterCount} supported Jellyfin folders`);
-    const beforeCount = await this.prisma.$transaction(async (tx) => {
-      await acquireAdvisoryTransactionLock(
-        tx,
-        AdvisoryLockNamespace.JellyfinFolderSync,
-        1,
-      );
-      const existing = await tx.jellyfinFolder.findMany();
-      const removed: number[] = [];
-      for (const row of existing) {
-        const folder = incoming.get(row.jellyfinId);
-        if (!folder) {
-          removed.push(row.id);
-          continue;
-        }
-        incoming.delete(row.jellyfinId);
-        const { name, location, libraryType } = folder;
-        if (
-          name !== row.name ||
-          location !== row.location ||
-          libraryType !== row.libraryType
-        ) {
-          await tx.jellyfinFolder.update({
-            where: { id: row.id },
-            data: { name, location, libraryType },
-          });
-        }
-      }
-      if (removed.length) {
-        // 外键保护仍有作品引用的目录，删除失败时整次同步回滚。
-        await tx.jellyfinFolder.deleteMany({ where: { id: { in: removed } } });
-      }
-      if (incoming.size) {
-        await tx.jellyfinFolder.createMany({
-          data: [...incoming.values()],
-          skipDuplicates: true,
-        });
-      }
-      return existing.length;
-    });
-    this.logger.log(
-      `Synced jellyfin folders: ${beforeCount} folder(s) -> ${afterCount} folder(s)`,
-    );
-
-    return 'ok';
+    return incoming;
   }
 
   async onApplicationBootstrap() {
