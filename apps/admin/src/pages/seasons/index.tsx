@@ -805,6 +805,7 @@ export default withAntdSearch(function MetadataPage() {
       <Badge
         count={cardMode ? filterCount : 0}
         color="var(--lani-primary)"
+        offset={[-6, 6]}
         size="small"
       >
         <Button
