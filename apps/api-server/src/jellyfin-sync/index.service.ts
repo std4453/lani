@@ -9,6 +9,9 @@ import { JellyfinFolder } from '@lani/db';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ID, Mutation, Resolver } from '@nestjs/graphql';
 
+const transactionTimeoutMs = 30_000;
+const writeReserveMs = 5_000;
+
 @Injectable()
 @Resolver()
 export class JellyfinSyncService implements OnApplicationBootstrap {
@@ -20,6 +23,9 @@ export class JellyfinSyncService implements OnApplicationBootstrap {
   async syncJellyfinFolders() {
     this.logger.log('Syncing jellyfin folders...');
 
+    // 锁等待和远端读取共用期限，留出时间完成数据库对账。
+    const readDeadline =
+      performance.now() + transactionTimeoutMs - writeReserveMs;
     const { beforeCount, afterCount } = await this.prisma.$transaction(
       async (tx) => {
         await acquireAdvisoryTransactionLock(
@@ -28,7 +34,7 @@ export class JellyfinSyncService implements OnApplicationBootstrap {
           1,
         );
         // 锁内读取远端快照，避免较早发起的同步用旧列表删除新目录。
-        const incoming = await this.readFolders();
+        const incoming = await this.readFolders(readDeadline);
         const afterCount = incoming.size;
         this.logger.verbose(`Got ${afterCount} supported Jellyfin folders`);
         const existing = await tx.jellyfinFolder.findMany();
@@ -66,7 +72,7 @@ export class JellyfinSyncService implements OnApplicationBootstrap {
         }
         return { beforeCount: existing.length, afterCount };
       },
-      { timeout: 30_000 },
+      { timeout: transactionTimeoutMs },
     );
     this.logger.log(
       `Synced jellyfin folders: ${beforeCount} folder(s) -> ${afterCount} folder(s)`,
@@ -75,8 +81,12 @@ export class JellyfinSyncService implements OnApplicationBootstrap {
     return 'ok';
   }
 
-  private async readFolders() {
-    const folders = await LibraryStructureService.getVirtualFolders();
+  private async readFolders(deadline: number) {
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) throw new Error('等待媒体库同步超时');
+    const request = LibraryStructureService.getVirtualFolders();
+    const timer = setTimeout(() => request.cancel(), remaining);
+    const folders = await request.finally(() => clearTimeout(timer));
     const incoming = new Map<
       string,
       Pick<JellyfinFolder, 'jellyfinId' | 'libraryType' | 'name' | 'location'>

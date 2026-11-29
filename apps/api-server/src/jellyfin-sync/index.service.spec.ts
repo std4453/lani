@@ -96,3 +96,39 @@ it('删除被引用的目录失败时传播错误并中止插入', async () => {
   });
   expect(tx.jellyfinFolder.createMany).not.toHaveBeenCalled();
 });
+
+it('远端请求超出剩余时间时取消请求并停止对账', async () => {
+  jest.useFakeTimers();
+  try {
+    const { tx, service } = setup();
+    let rejectRequest!: (error: Error) => void;
+    const request = Object.assign(
+      new Promise<never>((_, reject) => {
+        rejectRequest = reject;
+      }),
+      {
+        cancel: jest.fn(() => rejectRequest(new Error('Request aborted'))),
+      },
+    );
+    let started!: () => void;
+    const reading = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    list.mockImplementationOnce(() => {
+      started();
+      return request;
+    });
+    // 锁等待占用 15 秒，远端请求可用的时间随之缩短。
+    tx.$executeRaw.mockImplementation(() => {
+      jest.advanceTimersByTime(15_000);
+    });
+    const sync = service.syncJellyfinFolders();
+    await reading;
+    jest.advanceTimersByTime(10_000);
+    await expect(sync).rejects.toThrow('Request aborted');
+    expect(request.cancel).toHaveBeenCalledTimes(1);
+    expect(tx.jellyfinFolder.findMany).not.toHaveBeenCalled();
+  } finally {
+    jest.useRealTimers();
+  }
+});
