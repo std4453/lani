@@ -111,7 +111,7 @@ function fixture(responses: any[]) {
 test('preserves the frozen prompt bytes', () => {
   for (const [file, hash] of Object.entries({
     'first.system.txt':
-      'cb1c7b157d0840cab3ca2d9724d03e0c9b8f917157cbdc6300dbef6fe8a24dc3',
+      '1f36efd18c45591d791b73226b08569ce549cd98a4bf7f2c9ff0a1a3f75955c6',
     'review.system.txt':
       'd1e727f32101806a955dcc8c199d734025d20a73724010a0a99fc1879bc72a9d',
   })) {
@@ -120,6 +120,21 @@ test('preserves the frozen prompt bytes', () => {
         .update(readFileSync(join(__dirname, 'prompts', file)))
         .digest('hex'),
     ).toBe(hash);
+  }
+});
+
+test('the primary prompt example uses the exact decimal catalog ID', () => {
+  const prompt = readFileSync(
+    join(__dirname, 'prompts/first.system.txt'),
+    'utf8',
+  );
+  const response = completion(null);
+  response.choices[0].message.content =
+    prompt.match(/\{"s":"[^"]+"\}/)?.[0] ?? '';
+  const candidates = new Set(['123']);
+  expect(matchAnswer(response, candidates)).toBe('123');
+  for (const id of ['s123', 's0123', '0123']) {
+    expect(() => matchAnswer(completion(id), candidates)).toThrow(LlmError);
   }
 });
 
